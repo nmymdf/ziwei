@@ -6,8 +6,8 @@ android {
         applicationId 'com.archiekuo.ziwei'
         minSdk 24
         targetSdk 34
-        versionCode 3
-        versionName '2.6'
+        versionCode 4
+        versionName '2.7'
     }
     def ks = file('release.keystore')
     signingConfigs {
