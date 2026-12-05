@@ -1,0 +1,30 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.archiekuo.ziwei'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.archiekuo.ziwei'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '2.1'
+    }
+    def ks = file('release.keystore')
+    signingConfigs {
+        release {
+            if (ks.exists()) {
+                storeFile ks
+                storePassword 'fortune2026'
+                keyAlias 'fortune'
+                keyPassword 'fortune2026'
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig ks.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
