@@ -49,7 +49,7 @@ export function tests(a, o) { // 寫完要對的事實
   const nat = natalHua(a), T0 = { natal: nat.map(h => h.star + "化" + h.hua) };
   if (o.age <= 12) return T0;
   if (o.kind === "palace") { const i = idx(o.palace); return { ...T0, side: scale(a, i).v, causes: causes(a, i) }; }
-  if (o.kind === "ask") { const h = hits(o)[0]; return h ? { ...T0, causes: causes(a, idx(h)) } : T0; }
+  if (o.kind === "ask") { const h = hits(o)[0]; return h ? { ...T0, causes: causes(a, idx(h)).filter(c => c.includes(SIDE[h])) } : T0; }
   const k = o.kind, me = k === "age" ? has(a, o.hz.age.mutagen[3]) : ji(k), others = [nat.find(h => h.hua === "忌").idx, ...["decadal", "yearly"].filter(x => x !== k).map(ji)].filter(x => x !== me);
   return { ...T0, fresh: { when: T[k], right: s(me), other: [...new Set(others.map(s))] } };
 }

@@ -101,7 +101,7 @@ function linked(heart, focus) {
 // 逐條對：只看文章，一次問一個小小的選擇題。問它「寫得通不通」它一定說通，問「誰影響誰」才問得出真話
 export async function against(say, text, view, said) {
   const t = view.tests || {}, out = [], ask = async q => +((await say([{ role: "user", content: `讀這篇話，再回答一個選擇題。\n\n${text}\n\n${q}\n\n只回一個號碼。` }], { max: 4, temp: 0 })).match(/\d/) || [0])[0];
-  for (const [x, y] of t.causes || []) if (await ask(PICK.cause(x, y)) === 2) out.push(`因果說反了：應該是「${x}」先有狀況，才影響到「${y}」`);
+  for (const [x, y] of t.causes || []) if (await ask(PICK.cause(x, y)) === 2) out.push(`因果說反了：在他身上，是「${x}」那邊先不順，才拖累到「${y}」（用生活的話說，不要照念）`);
   if (t.side === "順多" || t.side === "難多") { const n = await ask(PICK.side); if (n === (t.side === "順多" ? 2 : 1)) out.push(t.side === "順多" ? "這一面他是順的多，你卻寫成在受苦，要把他的福氣和本事說出來" : "這一面他是難的多，你卻說得太順，要照實說難在哪裡"); }
   if (t.fresh) { const { when, right, other } = t.fresh, l = [right, ...other].sort(), n = await ask(`這篇話說，${when}才來的心事，主要落在哪一面？\n${[...l, "沒有說"].map((x, k) => `${k + 1}. ${x}`).join("\n")}`); if (l[n - 1] && l[n - 1] !== right) out.push(`層次混了：${when}才來的心事在「${right}」，不在「${l[n - 1]}」（那是別的時候就有的）`); }
   if (t.natal) for (const s of text.match(/[^。！？\n]+/g) || []) if (/生來|天生|與生俱來/.test(s)) for (const h of s.match(new RegExp(`(?:${STAR.source.split("|化")[0]})化[祿權科忌]`, "g")) || []) if (!t.natal.includes(h)) out.push(`層次混了：${h}不是生來就有的`);
