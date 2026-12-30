@@ -1,0 +1,84 @@
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 0765847..b438582 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -17,7 +17,7 @@ jobs:
+       - uses: actions/checkout@v4
+       - uses: actions/setup-python@v5
+         with: { python-version: "3.12" }
+-      - run: pip install pyside6 pillow pillow-heif pypdf python-docx openpyxl olefile xlrd sqlcipher3==0.7.0 opencc-python-reimplemented pytest pyinstaller sherpa-onnx sounddevice numpy transformers==4.57.3 accelerate==1.12.0 einops==0.8.2
++      - run: pip install pyside6 pillow pillow-heif pypdf python-docx openpyxl olefile xlrd sqlcipher3==0.7.0 opencc-python-reimplemented pytest pyinstaller quickjs sherpa-onnx sounddevice numpy transformers==4.57.3 accelerate==1.12.0 einops==0.8.2
+       - run: pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+       - run: pip install --no-deps qwen-tts==0.1.1
+       - name: Unit tests
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 7ab8ed3..b1b88fe 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -35,6 +35,7 @@ Excel 式輸入（butler/ui/table.py，和影音工坊同一套）：點一下
+ ## 程式
+ butler/：guard 路徑保護｜sensitive 遮號碼｜netguard、firewall 擋網路｜db SQLite｜classify 分類｜dates 日期｜scan 掃描與重複｜plans 計畫／同意／搬／復原／斷電修復｜
+ organize 產生建議｜reader 讀文件｜tools AI 工具｜llm 連 llama-server｜agent 對話｜rules 沒有模型時的基本對話｜ui/ 畫面
++看盤：ziwei.py（紫微斗數。排盤與四化關係由 assets/ziwei.js 算，AI 只負責看完整張盤後寫；寫錯星位的句子由程式攔下重寫。教材要改請到 nmymdf/ziwei，見那邊的 docs/給小管家.md）
+ 模型：Qwen3.5-4B-Q4_K_M.gguf（unsloth，Apache-2.0，2,740,937,888 bytes）。引擎：llama.cpp llama-server；GTX 1050 Ti 是 Pascal，**CUDA 13 不支援，要用 CUDA 12 或 Vulkan 版**。
+ 
+ ## 測試（每次改完都要跑，全部過才算完成）
+diff --git a/butler/agent.py b/butler/agent.py
+index 566db50..45249cc 100644
+--- a/butler/agent.py
++++ b/butler/agent.py
+@@ -6,7 +6,7 @@ import re
+ from . import care, learn, practice, rules
+ from .llm import LLMError
+ from .sensitive import scrub
+-from . import inside, post
++from . import inside, post, ziwei
+ from .tools import READING, SPECS, specs, Toolbox, _clean_words as tools_words
+ 
+ WEEK = "一二三四五六日"
+@@ -154,6 +154,7 @@ class Agent:
+         self.db, self.engine, self.conv, self.scene, self.aloud = db, engine, None, "", False
+         self._hint, self._docs, self._mail = "", False, False
+         self.tools = Toolbox(db)
++        self.reader = ziwei.Reader()
+         self.history: list[dict] = []
+         self.looked = 0            # 最近幾輪有沒有真的用過工具
+ 
+@@ -165,6 +166,7 @@ class Agent:
+     def open(self, conv):
+         """切換對話；None 代表新的對話（說第一句話時才真的建立）。"""
+         self.conv, self.history, self.looked, self.scene = conv, [], 0, ""
++        self.reader = ziwei.Reader()
+         if conv:
+             r = self.db.one("SELECT practice FROM convs WHERE id=?", (conv,))
+             self.scene = r["practice"] if r else ""
+@@ -226,6 +228,13 @@ class Agent:
+             msg = f"好的，{n}，以後就這樣叫你。"
+             on_text(msg)
+             return self._finish(clean, msg)
++        if not self.scene and not aloud and self.reader.wants(clean):
++            try:
++                text = self.reader.answer(self.engine, clean, on_text, on_step, stop, tw)
++            except LLMError:
++                text = "寫到一半 AI 引擎停住了，請再跟我說一次。"
++            on_text(text)
++            return self._finish(clean, text)
+         hint = learn.from_message(self.db, clean)
+         if hint:
+             on_card(hint)
+diff --git a/butler/llm.py b/butler/llm.py
+index 853bb6a..5e4a22a 100644
+--- a/butler/llm.py
++++ b/butler/llm.py
+@@ -66,9 +66,9 @@ class Engine:
+                 self.proc.kill()
+         self.proc = None
+ 
+-    def chat(self, messages, tools=None, on_text=lambda t: None, stop=lambda: False, max_tokens=700, must=False):
++    def chat(self, messages, tools=None, on_text=lambda t: None, stop=lambda: False, max_tokens=700, must=False, temperature=0.3):
+         """回傳 {"text":..., "calls":[{"id","name","args"}]}。on_text 會一直收到目前為止的整段文字。"""
+-        body = {"model": "local", "messages": messages, "stream": True, "temperature": 0.3, "top_p": 0.9,
++        body = {"model": "local", "messages": messages, "stream": True, "temperature": temperature, "top_p": 0.9,
+                 "max_tokens": max_tokens, "chat_template_kwargs": {"enable_thinking": False}}
+         if tools:
+             body["tools"] = tools
