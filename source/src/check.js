@@ -33,7 +33,9 @@ function facts(given) {
   const d = given.match(/【現在】：踩在本命的(\S+?宮)上/); if (d) now.大限 = d[1];
   for (const [k, w] of [["流年", "這一年"], ["流月", "這個月"], ["流日", "這一天"]]) { const m = given.match(new RegExp(`  ${w}：走到本命(${P})`)); if (m) now[k] = m[1]; }
   const x = given.match(new RegExp(`今年的小限走到本命(${P})`)); if (x) now.小限 = x[1];
-  return { where, empty, hua, now, shift, spans: [...given.matchAll(/(\d+)–(\d+)歲/g)].map(q => [+q[1], +q[2]]) };
+  const decade = {};
+  for (const m of given.matchAll(/^ {2}(\d+)–(\d+)歲[^\n]*?踩在本命的\S+?宮上，([^；\n]*)/gm)) (m[3].match(new RegExp(STARS, "g")) || []).forEach(x => (decade[x] = decade[x] || []).push([+m[1], +m[2]]));
+  return { where, empty, hua, now, decade, shift, spans: [...given.matchAll(/(\d+)–(\d+)歲/g)].map(q => [+q[1], +q[2]]) };
 }
 const names = (f, star) => f.where[star] ? f.shift.map(k => PAL[m12(PAL.indexOf(f.where[star]) + k)]) : [];
 const near = l => l.flatMap(p => [0, 4, 6, 8].map(k => PAL[m12(PAL.indexOf(p) + k)]));
@@ -56,6 +58,9 @@ function star(s, f) {
   return "";
 }
 function years(s, f) {
+  // 「到了三十多歲，七殺大限」：那顆星的大限不在那個歲數
+  const d = s.match(new RegExp(`(${STARS})(?:的)?大限`)), y = s.match(/(\d{1,2}|[二三四五六七八九]?十[一二三四五六七八九]?)(多|幾|出頭)?歲/);
+  if (d && y && f.decade[d[1]]) { const n = num(y[1]), hi = y[2] ? n + 9 : n; if (!f.decade[d[1]].some(q => q[0] <= hi && q[1] >= n)) return `${d[1]}的大限不在${y[0]}`; }
   for (const m of s.matchAll(/([一二三四五六七八九十]{1,3}|\d{1,2})(?:歲)?[到至–~～-]([一二三四五六七八九十]{1,3}|\d{1,2})歲/g)) {
     const x = num(m[1]), y = num(m[2]), p = f.spans;
     if (p.length && !p.some(q => q[0] === x || q[1] === y)) return `盤上沒有${m[0]}這一段大限，不要提歲數範圍`;
