@@ -122,14 +122,15 @@ export async function writeView(say, { base, heart, said = [] }, open, view, log
   const past = said.flatMap(x => x.gist), given = view.focus ? open.chart + "\n\n" + view.focus : open.chart, root = rootOf(heart);
   const q = (view.focus ? view.focus + "\n\n" + linked(heart, view.focus) : "") + (past.length ? `你先前對他說過（不可以相反，也不要重複同一個勸告）：\n${said.map(x => `・${x.name}：${x.gist.join("；")}`).join("\n")}\n\n` : "") + view.ask;
   // 大人：先填草稿（看著盤和心得），再合上本子，只帶著這個人和草稿開口
-  let sheet = "";
+  let sheet = "", loose = "";
   if (view.sheet && open.walk.length) {
     const qs = q.slice(0, q.length - view.ask.length) + view.sheet, m = [...base, { role: "user", content: qs }];
     const read = t => { // 它有時不寫格子的名字，只照順序一行一行寫：行數對得上就照順序收
-      const o = table(view.keys, t, {}, true), ls = t.split("\n").map(l => l.trim()).filter(Boolean); if (Object.keys(o).length > 2 || ls.length !== view.keys.length) return o;
+      const o = table(view.keys, t, {}, true), ls = t.split("\n").map(l => l.trim()).filter(Boolean); if (Object.keys(o).length > 2 || ls.length !== view.keys.length) { if (ls.length > 4) loose = ls.join("\n"); return o; }
       return Object.fromEntries(view.keys.map((k, i) => [k, `${k}：${ls[i].replace(/^[^：]{1,6}：/, "")}`])); }; let o = {};
     for (let t = 0; t < 3 && Object.keys(o).length < view.keys.length; t++) o = { ...read(fixAge(await say(m, { max: 900, temp: .6 + t * .1, fresh: 2 }), given)), ...o };
-    sheet = list(view.keys, o); log("草稿", sheet);
+    sheet = list(view.keys, o); if (Object.keys(o).length < 5 && loose) sheet = loose; // 格名沒寫、行數也不齊，內容還是可以用
+    log("草稿", sheet);
   }
   const who = heart.split("【他走進十二宮】")[0].split(/\n(?=根：)/), lines = who[1] ? who[1].split("\n").filter(l => /^(根|本事|代價|命格)：/.test(l)).join("\n") : "";
   // 順的那幾宮，帶著他的本事去說；把「根」和「代價」放在前面，它就又寫成受苦
