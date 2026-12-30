@@ -101,10 +101,14 @@ export function causes(a, i) { // [因, 果]，只留方向不會有兩種說法
   const to = j => [jiTo(a, j), luTo(a, j)], one = (x, y) => x !== y && !to(y).includes(x), t = jiTo(a, i), n = jiTo(a, t);
   return [...a.palaces.map((p, j) => j).filter(j => jiTo(a, j) === i).map(j => [j, i]), [i, t], [t, n]].filter(([x, y]) => one(x, y)).filter((c, k, l) => l.findIndex(d => d.join() === c.join()) === k).slice(0, 4).map(([x, y]) => [SIDE[pn(a.palaces[x])], SIDE[pn(a.palaces[y])]]);
 }
-export function palms(a) { // 十二宮，照四股氣分四次走
-  const life = at(a, "命宮"), k = knots(a);
-  return FOUR.map(([x, y, z, w]) => `〔${w}〕\n` + [x, y, z].map(n => at(a, n)).map(i => { const ji = jiTo(a, i);
-    return `  ${pn(a.palaces[i])}：${verdict(a, i)}。姿勢：${feel(a, i)}。${ji === i ? "這裡的心事走不出去" : `這裡沒處理好，接著受影響的是${pn(a.palaces[ji])}`}；這裡順了，得好處的是${pn(a.palaces[luTo(a, i)])}。${i !== life && k[0].loop.includes(i) ? "全盤的心事最後會回到這裡。" : ""}`; }).join("\n"));
+// 每一宮管的實事。二十二歲以前，說的是他現在的家、零用、功課
+const REAL = { 命宮: "別人第一眼覺得他怎樣？要拿主意的時候他怎麼做？什麼場合他最像自己？", 兄弟宮: "和手足同伴合不合得來？一起做事誰出力多？錢要不要分清楚？", 夫妻宮: "他會被什麼樣的人吸引？兩個人多半為什麼事吵？吵完誰先低頭？", 子女宮: "他怎麼帶晚輩？自己做出來的東西成不成？放不放得了手？", 財帛宮: "錢多半從哪一種事來？最容易花在哪裡？留得住留不住？", 疾厄宮: "他底子好不好？做哪種事最耗他？怎麼做力氣回得來？", 遷移宮: "出門在外順不順？離開家鄉發展好不好？陌生人怎麼待他？", 僕役宮: "什麼樣的朋友留得久？朋友幫得上忙嗎？哪種人要保持距離？", 官祿宮: "他適合哪一種做事的方式？帶人好還是自己做好？做得久還是常換？", 田宅宮: "住處常動還是一住很久？置產守不守得住？家裡平常是什麼氣氛？", 福德宮: "他一個人的時候做什麼？花在享受上的，捨不捨得？什麼事讓他睡不好？", 父母宮: "長輩上司疼不疼他？靠不靠得到他們？他聽不聽規矩？" };
+const YOUNG = { 財帛宮: "零用和打工的錢多半花在哪裡？存不存得住？朋友開口借錢他怎麼做？", 官祿宮: "他用什麼方法讀書有效？團體裡帶頭好還是配合好？選了方向會不會想換？", 田宅宮: "在家裡住得自不自在？他的房間是什麼樣子？會不會想搬出去住？", 子女宮: "他怎麼帶學弟妹？自己做的作品或報告成不成？肯不肯拿給人看？", 夫妻宮: "他會喜歡上什麼樣的人？多半為什麼事鬧彆扭？鬧完誰先開口？", 父母宮: "爸媽老師疼不疼他？有事他肯不肯說？他聽不聽規矩？" };
+export const real = (n, age) => age <= 22 && YOUNG[n] || REAL[n];
+export function palms(a, age) { // 十二宮，照四股氣一宮一宮走 → [{k, g, q, no}]；no：筆記裡的話，照抄就不算數
+  const life = at(a, "命宮"), k = knots(a), say = i => SIDE[pn(a.palaces[i])];
+  return FOUR.flatMap(([x, y, z, w], g) => [x, y, z].map(n => { const i = at(a, n), ji = jiTo(a, i), s = scale(a, i), clean = t => t.replace(/[^、；]{1,4}宮/g, m => SIDE[m] || m).replace(new RegExp(Object.keys(SIDE).join("|"), "g"), m => SIDE[m]);
+    return { k: n, g, no: [...s.got, ...s.paid].flatMap(t => clean(t).split(/[、，；「」]/)).filter(t => t.length > 3 && !Object.values(SIDE).includes(t)), q: `現在走到「${n}」（${w.split("：")[0]}的一面）。\n三個問題：${real(n, age).split("？").slice(0, 3).map((t, z) => "①②③"[z] + t + "？").join("")}\n這裡${s.v}，${HOWSAY[s.v]}。\n你的筆記（只給你想，不可以照抄，用來回答上面三個問題）：得的是${clean(s.got.join("；")) || "沒有特別的助力"}；付的是${clean(s.paid.join("；")) || "沒有特別的難處"}。他在這裡的姿勢：${feel(a, i)}。\n牽動：${ji === i ? "這裡的心事走不出去，自己繞" : `這裡沒處理好，接著受影響的是「${say(ji)}」`}；這裡順了，得好處的是「${say(luTo(a, i))}」。${i !== life && k[0].loop.includes(i) ? "全盤的心事最後會回到這裡。" : ""}\n只寫一行，用「${n}：」開頭。` }; }));
 }
 export function seasons(a, o) { // 一生的大限，不寫星名
   const nat = natalHua(a), ji = nat.find(h => h.hua === "忌").idx, f = i => FIELD[pn(a.palaces[i])];

@@ -19,9 +19,11 @@ export async function findRoot(say, m, open, log = () => { }) {
   return best;
 }
 // 有星名的那一行不算數：那是在講星，不是在講人。照抄示範的也不算數
-const HOLLOW = /轉化|轉換成|掌控感|安全感|證明自己|自我價值|內在的/, near = (x, y) => { const p = t => t.replace(/[^\u4e00-\u9fff]/g, ""), a = p(x), b = p(y); for (let i = 0; i + 8 <= a.length; i++) if (b.includes(a.slice(i, i + 8))) return true; return false; };
+const HOLLOW = /轉化|疑慮|邊界|能量|節奏|轉換成|掌控感|安全感|證明自己|自我價值|內在的/, near = (x, y) => { const p = t => t.replace(/[^\u4e00-\u9fff]/g, ""), a = p(x), b = p(y); for (let i = 0; i + 8 <= a.length; i++) if (b.includes(a.slice(i, i + 8))) return true; return false; };
 // 講星的、空的、和別面說一樣的話的，都不算數，退回重想。loose：第二次還是這樣就先收下，不要空著
-const table = (keys, t, old = {}, loose) => { const o = { ...old }; for (const k of keys) { const l = row(norm(t), k); if (l && l.length > k.length + 8 && !STAR.test(l) && (loose || !HOLLOW.test(l) && !Object.entries(o).some(([q, v]) => q !== k && near(v, l)))) o[k] = l; } return o; };
+// 它常把一宮的幾句分成幾行寫：接回同一行，空一行才算完
+const glue = (keys, t) => { const out = []; let on = false; for (const l of t.split("\n").map(x => x.trim().replace(/^[*・\-#\s]+/, "").replace(/\*\*/g, ""))) { if (keys.some(k => l.startsWith(k))) { out.push(l); on = true; } else if (!l) on = false; else if (on) out[out.length - 1] += l; } return out.join("\n"); };
+const table = (keys, t, old = {}, loose) => { t = glue(keys, norm(t)); const o = { ...old }; for (const k of keys) { const l = row(t, k); if (l && l.length > k.length + 8 && !STAR.test(l) && (loose || !HOLLOW.test(l) && !Object.entries(o).some(([q, v]) => q !== k && near(v, l)))) o[k] = l; } return o; };
 // 三宮以上都出現的四字說法 → [[宮, 說法]]，前兩宮不算
 const PLAIN = /這樣|的時候|別人|自己|因為|所以|結果|如果|他會|不會|他的|事情|他在|地方|起來|得到|付出|朋友|家裡|身體|做事|工作|對方|長輩|同伴|什麼|一個/;
 export function worn(o) {
@@ -52,9 +54,21 @@ export async function readChart(say, open, log = () => { }) {
   };
   const ages = spans(open.chart);
   let twelve = {};
-  for (const w of open.walk) twelve = await full(PAL.filter(p => w.includes(`\n  ${p}：`)), w, "走進各宮", twelve); // 各走各的，不看前面寫過的，免得抄自己
+  // 三宮一口氣，一宮一宮走；換一口氣就從頭看這個人，免得抄自己
+  const mimic = (l, x) => x.no.filter(w => l.includes(w)).length > 1 || /順多|難多|一半一半|平平常常|好處送|心事(會)?壓|宮/.test(l.slice(x.k.length));
+  let talk = [];
+  for (const [n, x] of open.walk.entries()) {
+    if (n % 3 === 0) talk = [...m];
+    talk.push(u(x.q)); let l = "", why = "", form = true;
+    for (let t = 0; t < 3; t++) {
+      const r = table([x.k], fix(await say([...talk, ...(why ? (form ? [me(l), u(`${why}。整行重寫，格式一樣。`)] : [me("（想一想）"), u(`只寫這一行，把每個空格填滿：\n${x.k}：①____。②____。③____。因為____。所以____。`)]) : [])], { max: 260, temp: .6 + t * .1, fresh: true })), {}, true)[x.k] || (why ? l : ""), dup = Object.entries(twelve).find(([, v]) => near(v, r));
+      l = r || l; form = /①.+②.+③/.test(r); why = !form ? "用宮名開頭，照①②③因為所以的樣子填，不要星名" : mimic(r, x) ? "這是在抄筆記，不是在說人。說他實際上會做什麼、結果怎樣，不要出現筆記裡的話，也不要出現宮名" : dup ? "這句話別面已經說過了，說這一面才有的事" : HOLLOW.test(r) ? `「${r.match(HOLLOW)[0]}」太空了，換成看得見的事` : "";
+      if (!why) break; log("再想", `${x.k}：${why}\n  ${r}`);
+    }
+    talk.push(me(l || `${x.k}：`)); twelve[x.k] = l || `${x.k}：`; log("走進", twelve[x.k]);
+  }
   for (const [k, w] of worn(twelve)) { // 同一個說法貼在三宮以上：只留最先的兩宮，其餘換成那一宮自己的事
-    const x = fix(await say([sys, u("把整張盤看成一個人，寫下你看懂的這個人。"), me(self), u(open.walk.find(q => q.includes(`\n  ${k}：`))), me(twelve[k]), u(`「${w}」這個說法，好幾宮都用過了。${k}重寫一行，三句，說這一宮才有的實事，不要再用這個說法，也不要星名。`)], { max: 260, temp: .7, fresh: true })), l = row(norm(x), k);
+    const x = fix(await say([sys, u("把整張盤看成一個人，寫下你看懂的這個人。"), me(self), u(open.walk.find(q => q.k === k).q), me(twelve[k]), u(`「${w}」這個說法，好幾宮都用過了。${k}重寫一行，三句，說這一宮才有的實事，不要再用這個說法，也不要星名。`)], { max: 260, temp: .7, fresh: true })), l = row(norm(x), k);
     if (l && l.length > 20 && !STAR.test(l) && !l.includes(w)) { log("換說法", `${k}（${w}）→ ${l}`); twelve[k] = l; }
   }
   let life = await full(ages, open.life, "一生");
