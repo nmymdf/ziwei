@@ -125,7 +125,9 @@ export async function writeView(say, { base, heart, said = [] }, open, view, log
   let sheet = "";
   if (view.sheet && open.walk.length) {
     const qs = q.slice(0, q.length - view.ask.length) + view.sheet, m = [...base, { role: "user", content: qs }];
-    const read = t => table(view.keys, t, {}, true); let o = {};
+    const read = t => { // 它有時不寫格子的名字，只照順序一行一行寫：行數對得上就照順序收
+      const o = table(view.keys, t, {}, true), ls = t.split("\n").map(l => l.trim()).filter(Boolean); if (Object.keys(o).length > 2 || ls.length !== view.keys.length) return o;
+      return Object.fromEntries(view.keys.map((k, i) => [k, `${k}：${ls[i].replace(/^[^：]{1,6}：/, "")}`])); }; let o = {};
     for (let t = 0; t < 3 && Object.keys(o).length < view.keys.length; t++) o = { ...read(fixAge(await say(m, { max: 900, temp: .6 + t * .1, fresh: 2 }), given)), ...o };
     sheet = list(view.keys, o); log("草稿", sheet);
   }
