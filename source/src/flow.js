@@ -98,6 +98,7 @@ function linked(heart, focus) {
   if (!m) { const d = heart.match(new RegExp(`^${(focus.match(/現在是(\d+–\d+歲)/) || [])[1] || "無"}：.*$`, "m")); if (d) out.push(`現在這十年，${d[0]}`); }
   return out.length ? `你的心得裡，已經看見：\n${out.join("\n")}\n\n` : "";
 }
+// 前後相反只比「勸他怎麼做」：得和付本來就一體兩面，拿來比會誤抓
 // 逐條對：只看文章，一次問一個小小的選擇題。問它「寫得通不通」它一定說通，問「誰影響誰」才問得出真話
 export async function against(say, text, view, said) {
   const t = view.tests || {}, out = [], ask = async q => +((await say([{ role: "user", content: `讀這篇話，再回答一個選擇題。\n\n${text}\n\n${q}\n\n只回一個號碼。` }], { max: 4, temp: 0 })).match(/\d/) || [0])[0];
@@ -139,7 +140,7 @@ export async function writeView(say, { base, heart, said = [] }, open, view, log
   const draft = more => say(sheet ? mouth(more) : [...base, { role: "user", content: q + more }], { max: 1900, temp: .6, fresh: 2 }).then(t => fixAge(t, given));
   let text = await draft(""), tries = 0, best = null;
   for (; ; tries++) {
-    const w = root && !easy ? await whose(say, text, root) : { ok: true }, bad = wrong(text, given), no = [...await against(say, text, view, past.slice(-9)), ...stale(text, heart + (view.focus || ""))], score = (w.ok ? 0 : .7) + no.length + bad.length / 2;
+    const w = root && !easy ? await whose(say, text, root) : { ok: true }, bad = wrong(text, given), no = [...await against(say, text, view, past.filter(x => x.startsWith("勸")).slice(-6)), ...stale(text, heart + (view.focus || ""))], score = (w.ok ? 0 : .7) + no.length + bad.length / 2;
     log("對照", `${w.ok ? "認得出是他" : "認成：" + w.got}${no.length ? `；不合 ${no.length} 條：${no.join("；")}` : "；和盤、和前面說的都合"}${bad.length ? `（事實錯 ${bad.length} 句：${bad.map(b => b.why).join("；")}）` : ""}`);
     if (!best || score < best.score) best = { text, score, no };
     if ((w.ok || tries) && !no.length && bad.length < 4 || tries > 1) break; // 認不出來只重寫一次：順的那幾宮，本來就不是他受苦的樣子
