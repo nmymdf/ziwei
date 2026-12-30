@@ -67,9 +67,9 @@ const FEEL = { 紫微: "要被敬重、放不下身段", 天機: "心一直在�
 const EDGE = { 擎羊: "帶刃", 陀羅: "反覆磨", 火星: "急", 鈴星: "悶著急", 地空: "抓不牢", 地劫: "抓不牢" };
 export function feel(a, i) {
   const own = a.palaces[i].majorStars, s = own.length ? own : a.palaces[m12(i + 6)].majorStars, all = ALL(a.palaces[i]);
-  const edge = [...new Set(all.filter(n => EDGE[n]).map(n => EDGE[n]))], aid = all.filter(n => AID.includes(n)).length;
-  const dim = own.length && own.every(x => ["不", "陷"].includes(x.brightness)), lit = own.some(x => ["廟", "旺"].includes(x.brightness));
-  return `${own.length ? "" : "這裡沒有自己的主張，跟著對面走，"}${s.map(x => FEEL[x.name]).join("，又")}${dim ? "（使不太出來，容易偏到難的那一面）" : lit ? "（使得出來）" : ""}${edge.length ? "；" + edge.join("、") : ""}${aid ? "；有人幫襯" : ""}`;
+  const edge = [...new Set(all.filter(n => EDGE[n]).map(n => EDGE[n]))];
+  const dim = own.length && own.every(x => ["不", "陷"].includes(x.brightness));
+  return `${own.length ? "" : "這裡沒有自己的主張，跟著對面走，"}${s.map(x => FEEL[x.name]).join("，又")}${dim ? "（使不太出來，容易偏到難的那一面）" : ""}${edge.length ? "；" + edge.join("、") : ""}`;
 }
 const FIELD = { 命宮: "自己這個人（怎麼看自己、要自己成為什麼樣子）", 兄弟宮: "手足和最近的同伴", 夫妻宮: "一對一的親密", 子女宮: "晚輩、帶人、自己做出來的東西", 財帛宮: "錢和手上握得住的東西", 疾厄宮: "身體、撐得住的勁、不說出口的情緒", 遷移宮: "外面的世界、陌生人怎麼看他", 僕役宮: "朋友和眾人", 官祿宮: "做事、做得好不好", 田宅宮: "家和根基", 福德宮: "一個人時的心、享受和安靜", 父母宮: "長輩、權威、規矩、別人的一句肯定" };
 export function seed(a) { // 根的材料：本性、甜、結，三樣合起來每張盤都不同
@@ -84,9 +84,9 @@ export function palms(a) { // 十二宮，照四股氣分四次走
     return `  ${pn(a.palaces[i])}：質地是${feel(a, i)}。${h.length ? h.join("，") + "。" : ""}${from.length ? `${nm(a, from).join("、")}的心事落進這裡；` : ""}${ji === i ? "這裡的心事走不出去" : `這裡的心事走到${pn(a.palaces[ji])}`}；好處送到${pn(a.palaces[luTo(a, i)])}。${i !== life && k[0].loop.includes(i) ? "全盤的結在這裡。" : ""}`; }).join("\n"); });
 }
 export function seasons(a, o) { // 一生的大限，不寫星名
-  const nat = natalHua(a), ji = nat.find(h => h.hua === "忌").idx, W = Object.fromEntries(FOUR.flatMap(([x, y, z, w]) => [x, y, z].map(n => [n, w.split("：")[0]])));
+  const nat = natalHua(a), ji = nat.find(h => h.hua === "忌").idx, f = i => FIELD[pn(a.palaces[i])];
   return a.palaces.map((p, i) => ({ i, r: p.decadal.range })).sort((x, y) => x.r[0] - y.r[0]).filter(d => d.r[0] <= (o.age <= 22 ? o.age + 12 : Math.max(o.age, 85))).map(d => {
-    const m = o.hzFor(o.birthYear + d.r[0], null).decadal.mutagen, l = has(a, m[0]), j = has(a, m[3]), n = pn(a.palaces[d.i]);
-    return `  ${d.r[0]}–${d.r[1]}歲${o.age > d.r[1] ? "（走過了）" : o.age >= d.r[0] ? "【現在】" : "（還沒到）"}：整個人走到${n}（${W[n]}），質地是${feel(a, d.i)}。好處在${pn(a.palaces[l])}，心事在${pn(a.palaces[j])}${j === ji ? "，和一生最放不下的同一處，舊功課重來" : m12(j - ji) === 6 ? "，和一生最放不下的正對面，兩頭牽掛" : ""}。`; }).join("\n");
+    const m = o.hzFor(o.birthYear + d.r[0], null).decadal.mutagen, l = has(a, m[0]), j = has(a, m[3]);
+    return `  ${d.r[0]}–${d.r[1]}歲${o.age > d.r[1] ? "（走過了）" : o.age >= d.r[0] ? "【現在】" : "（還沒到）"}：主場是${f(d.i)}。順手的是${f(l)}；過不去的是${f(j)}${j === ji ? "，和一生最放不下的同一處，舊功課重來" : m12(j - ji) === 6 ? "，和一生最放不下的正對面，兩頭牽掛" : ""}。`; }).join("\n");
 }
 export { cell };

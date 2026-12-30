@@ -1,12 +1,19 @@
 // 考試：node exam/exam.mjs 誰 輸出資料夾 窗口,窗口…   引擎先開好：llama-server（網址用 LLM，預設 http://127.0.0.1:8091）
 // 窗口：natal｜palace:田宅宮｜decadal｜age｜yearly｜monthly｜daily｜ask:問題
-import fs from "node:fs"; import path from "node:path"; import * as OpenCC from "opencc-js"; import { load, birth } from "./load.mjs";
+import fs from "node:fs"; import { createHash } from "node:crypto"; import path from "node:path"; import * as OpenCC from "opencc-js"; import { load, birth } from "./load.mjs";
 const [, , who, dir, items] = process.argv, URL_ = process.env.LLM || "http://127.0.0.1:8091", tw = OpenCC.Converter({ from: "cn", to: "tw" });
 const E = await load(), b = birth(who), open = E.open(b); fs.mkdirSync(dir, { recursive: true });
 let calls = 0, toks = 0;
-async function say(messages, { max, temp }) {
+// 問過的存起來，中途斷掉可以接著考。改了教材，題目不同，自然會重問
+const mem = path.join(dir, ".記住"); fs.mkdirSync(mem, { recursive: true });
+async function say(messages, opt) {
+  const f = path.join(mem, createHash("sha1").update(who + JSON.stringify([messages, opt])).digest("hex"));
+  if (fs.existsSync(f)) return fs.readFileSync(f, "utf8");
+  for (let n = 0; ; n++) try { const t = await ask(messages, opt); fs.writeFileSync(f, t); return t; } catch (e) { if (n > 4) throw e; await new Promise(r => setTimeout(r, 20000)); }
+}
+async function ask(messages, { max, temp, fresh }) { // fresh：不要照抄題目和自己寫過的長句
   // 用串流收，免得讀題太久被當成斷線
-  const r = await fetch(URL_ + "/v1/chat/completions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages, max_tokens: max, temperature: temp, stream: true, return_progress: true, cache_prompt: true, chat_template_kwargs: { enable_thinking: false } }) });
+  const r = await fetch(URL_ + "/v1/chat/completions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages, max_tokens: max, temperature: temp, ...(fresh ? { dry_multiplier: .6, dry_base: 1.75, dry_allowed_length: 8, dry_penalty_last_n: 8192 } : {}), stream: true, return_progress: true, cache_prompt: true, chat_template_kwargs: { enable_thinking: false } }) });
   if (!r.ok) throw Error(await r.text());
   let buf = "", text = "", end = ""; const dec = new TextDecoder();
   for await (const c of r.body) { buf += dec.decode(c, { stream: true }); const ls = buf.split("\n"); buf = ls.pop(); for (const l of ls) if (l.startsWith("data: {")) { const x = JSON.parse(l.slice(6)).choices?.[0]; if (x?.delta?.content) { text += x.delta.content; toks++; } if (x?.finish_reason) end = x.finish_reason; } }
