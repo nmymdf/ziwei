@@ -27,6 +27,7 @@ globalThis.zwOpen = js => {
 globalThis.zwView = js => {
   const o = JSON.parse(js), c = open(o), d = c.a.palaces[c.hz.decadal.index].decadal.range;
   const label = { decadal: `${d[0]}–${d[1]} 歲`, age: `${c.now} 年`, yearly: `${c.now} 年`, monthly: `農曆${c.hz.lunarDate.replace(/^.{4}年?/, "").replace(/月.*/, "月")}`, daily: o.when }[o.kind] || "";
+  const t = tests(c.a, { kind: o.kind, palace: o.palace, question: o.question, hz: c.hz, age: c.age });
   const nowIs = o.kind === "palace" || c.age <= 12 ? "" : `他現在是${d[0]}–${d[1]}歲這個大限。\n`;
-  return JSON.stringify({ focus: nowIs + focus(c.a, { kind: o.kind, palace: o.palace, question: o.question, hz: c.hz, age: c.age, birthYear: c.by, hzFor: c.hzFor, label }), ask: viewFor(o.kind, c.age, o.gender, o.palace), ...(c.age > 12 ? { sheet: sheetFor(o.kind), keys: sheetKeys(o.kind), tell: tellFor(o.kind, c.age, o.gender) } : {}), tests: tests(c.a, { kind: o.kind, palace: o.palace, question: o.question, hz: c.hz, age: c.age }) });
+  return JSON.stringify({ focus: nowIs + focus(c.a, { kind: o.kind, palace: o.palace, question: o.question, hz: c.hz, age: c.age, birthYear: c.by, hzFor: c.hzFor, label }), ask: viewFor(o.kind, c.age, o.gender, o.palace), ...(c.age > 12 ? { sheet: sheetFor(o.kind, t.side), keys: sheetKeys(o.kind), tell: tellFor(o.kind, c.age, o.gender) } : {}), tests: t });
 };
