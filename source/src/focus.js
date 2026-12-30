@@ -1,8 +1,8 @@
 // 一即一切，一切即一：先讀懂整張盤、凝成心得；再從任何一個窗口（某一宮、某一段時間）看回整個人。
 import { brief, around, m12, pn, has, cell } from "./brief.js";
 import { natalHua, layersFor } from "./analyze.js";
-import { JI, STEP } from "./notes.js"; import { LUOF, JIOF, OWN } from "./leaf.js";
-import { whole, way } from "./whole.js";
+import { JI, STEP } from "./notes.js"; import { LUOF, JIOF } from "./leaf.js";
+import { whole, way, verdict, scale, causes, SIDE } from "./whole.js";
 
 // 十二宮不是十二件事，是同一個人的十二個面。兩兩相對，互為表裡
 export const FACE = {
@@ -42,12 +42,25 @@ const ladder = (a, hz, kind, palace) => { // 由大到小走一遍
   return ks.map(k => { const h = hz[k], i = h.palaceNames.indexOf("命宮"), lu = has(a, h.mutagen[0]), ji = has(a, h.mutagen[3]);
     return `  ${T[k]}：走到本命${pn(a.palaces[i])}（${cell(a, i)}）。好處（${h.mutagen[0]}化祿）落在本命${pn(a.palaces[lu])}，牽掛（${h.mutagen[3]}化忌）落在本命${pn(a.palaces[ji])}`; }).join("\n");
 };
+// 「得什麼付什麼」和「誰影響誰」：程式先列好，寫完照這份逐條問
+const REAL = { 命宮: "別人第一眼看到什麼樣的他、他怎麼拿主意、什麼場合最像自己", 兄弟宮: "和手足同伴怎麼分工、合不合適一起做事、錢上面要不要分清楚", 夫妻宮: "會被什麼樣的人吸引、怎麼相處、為什麼事吵、怎麼好回來", 子女宮: "怎麼帶晚輩、自己做出來的東西成不成、放不放得了手", 財帛宮: "錢從哪裡來、花在哪裡、留不留得住、合夥和借錢合不合適", 疾厄宮: "哪種時候會累、怎麼恢復力氣、作息和保養", 遷移宮: "出門在外順不順、離家發展合不合適、陌生人怎麼待他", 僕役宮: "什麼樣的朋友留得久、誰幫他、哪種人要保持距離", 官祿宮: "適合哪一種做事的方式、帶人還是自己做、會不會換跑道、怎麼做出成績", 田宅宮: "住處的樣子和要不要常動、置產守不守得住、早置還是晚置、家裡的氣氛", 福德宮: "怎麼享受、一個人的時候在想什麼、什麼事讓他睡得好", 父母宮: "和長輩上司怎麼相處、靠不靠得到他們、怎麼看規矩" };
+const cards = (a, i) => { const c = causes(a, i); return `得什麼、付什麼（${pn(a.palaces[i])}，一生都是這樣）：${verdict(a, i)}。\n這一面的實事，至少說到三樣，每樣都給明白的判斷：${REAL[pn(a.palaces[i])]}。${c.length ? `\n誰影響誰（前面是因，後面是果）：${c.map(([x, y]) => `「${x}」影響「${y}」`).join("；")}。` : ""}`; };
+export function tests(a, o) { // 寫完要對的事實
+  const idx = n => a.palaces.findIndex(p => pn(p) === n), ji = k => has(a, o.hz[k].mutagen[3]), s = i => SIDE[pn(a.palaces[i])];
+  const nat = natalHua(a), T0 = { natal: nat.map(h => h.star + "化" + h.hua) };
+  if (o.age <= 12) return T0;
+  if (o.kind === "palace") { const i = idx(o.palace); return { ...T0, side: scale(a, i).v, causes: causes(a, i) }; }
+  if (o.kind === "ask") { const h = hits(o)[0]; return h ? { ...T0, causes: causes(a, idx(h)) } : T0; }
+  const k = o.kind, me = k === "age" ? has(a, o.hz.age.mutagen[3]) : ji(k), others = [nat.find(h => h.hua === "忌").idx, ...["decadal", "yearly"].filter(x => x !== k).map(ji)].filter(x => x !== me);
+  return { ...T0, fresh: { when: T[k], right: s(me), other: [...new Set(others.map(s))] } };
+}
 // 他開口問事：先給整個人現在走到哪裡，再列出問題碰到的宮位。問得很廣或猜不出來，就只給整個人
 const ABOUT = [["夫妻宮", /感情|婚|伴|對象|愛|桃花|另一半|結婚|交往|分手|先生|太太|老公|老婆/], ["官祿宮", /工作|事業|上班|換工|職|升|考試|讀書|功課|學業|科系|創業|退休/], ["財帛宮", /錢|財|收入|賺|存|花費|投資|債/], ["田宅宮", /房|家裡|搬|買屋|住|不動產/], ["子女宮", /孩子|小孩|子女|兒子|女兒|晚輩|懷孕|生育/], ["疾厄宮", /身體|健康|累|睡|病/], ["父母宮", /父|母|爸|媽|長輩|上司|主管|老闆/], ["兄弟宮", /兄|弟|姊|妹|手足|合夥/], ["僕役宮", /朋友|同事|同學|人際|人緣|部屬|客戶/], ["遷移宮", /出國|出外|外地|旅行|搬到|移民|異鄉/], ["福德宮", /煩|心情|快樂|開心|焦慮|不安|孤單|心裡|意義/]];
+const hits = o => ABOUT.filter(([, re]) => re.test(o.question)).map(x => x[0]).filter(n => o.age > 12 || !["夫妻宮", "子女宮", "財帛宮"].includes(n)).slice(0, 3);
 function asked(a, o, idx) {
-  const hit = ABOUT.filter(([, re]) => re.test(o.question)).map(x => x[0]).filter(n => o.age > 12 || !["夫妻宮", "子女宮", "財帛宮"].includes(n)).slice(0, 3), nat = natalHua(a).map(h => ({ ...h, when: "生年" })), child = o.age <= 12;
+  const hit = hits(o), nat = natalHua(a).map(h => ({ ...h, when: "生年" })), child = o.age <= 12;
   const out = [`【他開口問】「${o.question}」`, `他現在走到哪裡：\n${ladder(a, o.hz, "yearly")}`];
-  hit.forEach(n => { const i = idx(n); out.push(`這個問題碰到${n}（${FACE[n][0]}）：\n${around(a, i, nat)}${borrow(a, i) ? "\n" + borrow(a, i) : ""}`); if (!child) out.push(...way(a, i, o)); });
+  hit.forEach(n => { const i = idx(n); out.push(`這個問題碰到${n}（${FACE[n][0]}）：\n${around(a, i, nat)}${borrow(a, i) ? "\n" + borrow(a, i) : ""}`); if (!child) out.push(cards(a, i), ...way(a, i, o)); });
   return out.join("\n");
 }
 export function focus(a, o) { // o.kind: palace|decadal|age|yearly|monthly|daily；o.palace: 哪一宮（配合時間也可以）；o.hz
@@ -58,8 +71,7 @@ export function focus(a, o) { // o.kind: palace|decadal|age|yearly|monthly|daily
     const i = idx(o.palace), f = W.f[i], from = k => W.inn(k, i).filter(j => j !== i).map(j => pn(a.palaces[j]));
     out.push(`【現在看的窗口】本命${o.palace}：${FACE[o.palace][0]}。`, `它在整張盤裡：\n${around(a, i, nat)}`, FACE[o.palace][1] + "。");
     if (borrow(a, i)) out.push(borrow(a, i));
-    if (!child) out.push("從整個人走到這一宮：", ...way(a, i, o));
-    if (!child) out.push(`想通了才寫（不要一題一題回答）：照他這樣的命格，${OWN[o.palace]}`);
+    if (!child) out.push(cards(a, i), "從整個人走到這一宮：", ...way(a, i, o));
     if (!child) out.push("這是他一輩子的這一面：說特性，也說這一面往後會怎麼走；歲數只能用上面列的大限，不要說今年。");
   } else {
     const L = layersFor(a, o.hz, o.kind === "age" ? "yearly" : o.kind), hua = L.flatMap(l => l.hua.map(h => ({ ...h, when: l.name === "本命" ? "生年" : l.name })));
@@ -79,7 +91,7 @@ export function focus(a, o) { // o.kind: palace|decadal|age|yearly|monthly|daily
     const my = o.kind === "age" ? o.hz.age : base, st = has(a, my.mutagen[0]), jt = has(a, my.mutagen[3]), pl = pn(a.palaces[i]);
     if (!child && !(o.palace && o.palace !== "命宮")) out.push(`${T[o.kind]}（同一個人，走到這裡：把下面三件放回他的命格裡想，看他這樣的人遇到會怎樣）：\n  主場在${pl}：${STEP[pl]}。\n  順的地方，${my.mutagen[0]}化祿到${pn(a.palaces[st])}：${LUOF[my.mutagen[0]]}。\n  掛心的地方，${my.mutagen[3]}化忌到${pn(a.palaces[jt])}：${JIOF[my.mutagen[3]]}；${JI[pn(a.palaces[jt])]}。`);
     if (borrow(a, i)) out.push(borrow(a, i));
-    if (!child) out.push("從整個人走到這一格：", ...way(a, i));
+    if (!child) out.push(`得什麼、付什麼（${pn(a.palaces[i])}，這是他一生都有的底子，不是${T[o.kind]}才來的）：${verdict(a, i)}。`, `${T[o.kind]}才來的：好處在「${SIDE[pn(a.palaces[st])]}」，心事在「${SIDE[pn(a.palaces[jt])]}」。生來就有的：好處在「${SIDE[pn(a.palaces[nat.find(h => h.hua === "祿").idx])]}」，心事在「${SIDE[pn(a.palaces[nat.find(h => h.hua === "忌").idx])]}」。兩者不要混在一起說。`, "從整個人走到這一格：", ...way(a, i));
     const jis = hua.filter(h => h.hua === "忌"), hit = jis.filter(h => h.when !== "生年" && jis.some(x => x !== h && (x.idx === h.idx || m12(x.idx - h.idx) === 6)));
     if (hit.length) out.push(`幾層牽掛碰在一起：${[...new Set(hit.map(h => `${h.when}的忌落在本命${pn(a.palaces[h.idx])}`))].join("；")}，和別層的忌同宮或相對，這段時間的重點就在這裡。`);
     const lj = hua.filter(h => h.hua === "祿" && jis.some(j => j.idx === h.idx));

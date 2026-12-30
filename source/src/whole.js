@@ -81,12 +81,30 @@ export function seed(a) { // 根的材料：本性、甜、結，三樣合起來
   const nat2 = natalHua(a), best = FOUR.map(([x, y, z, w]) => ({ w: w.split("：")[0], v: force(a, [x, y, z].map(n => at(a, n)), nat2).v })).sort((x, y) => y.v - x.v)[0].w;
   return `  本事：${knack(a, life)}。最使得上力的地方是「${best}」。\n  本性：${feel(a, life)}。${body === life ? "年輕到老都是這個樣子。" : `後半生的心力放在${f(body)}。`}\n  嚐到甜頭的地方：${f(lu)}。\n  過不去的地方：${f(ji)}${t.length > 1 ? `，而且牽連到${f(t[t.length - 1])}` : "，而且自己繞在裡面走不出來"}。${k.includes(ji) ? "" : `\n  全盤的心事最後都歸到：${k.map(f).join("；")}。`}`;
 }
-const GIVE = { 祿: "一生的甜在這裡", 權: "他想在這裡作主", 科: "這裡有好名聲、有人解圍", 忌: "一生最放不下的在這裡" };
+// 每一宮先問：他在這裡得什麼、付什麼。照盤算，不讓 AI 把同一個傷口貼到每一宮
+const GIVE = { 祿: "一生的甜在這裡", 權: "他在這裡作得了主", 科: "這裡有好名聲，出事有人解圍", 忌: "一生最放不下的在這裡，用心最深也最累" };
+const COST = { 擎羊: "會硬碰硬", 陀羅: "事情會拖、會重來", 火星: "一急就出手", 鈴星: "悶著急，不說", 地空: "到手的留不住", 地劫: "到手的留不住" };
+const HELP = { 左輔: "有人幫手", 右弼: "有人幫手", 天魁: "有長輩提拔", 天鉞: "有人暗中照應", 文昌: "學得來、寫得清楚", 文曲: "會說、有才情", 祿存: "有底子，守得住" };
+export function scale(a, i) { // {got, paid, v: 順多|難多|一半一半|平淡}
+  const p = a.palaces[i], nat0 = natalHua(a), nat = nat0.filter(h => h.idx === i), face = nat0.filter(h => m12(h.idx - i) === 6), op = pn(a.palaces[m12(i + 6)]), sun = face.some(h => h.hua === "祿"), cloud = face.some(h => h.hua === "忌"), all = ALL(p), up = p.majorStars.some(s => ["廟", "旺"].includes(s.brightness)), down = p.majorStars.length > 0 && p.majorStars.every(s => ["不", "陷"].includes(s.brightness));
+  const src = f => a.palaces.map((q, j) => j).filter(j => j !== i && f(a, j) === i), gift = src(luTo), load = src(jiTo), uniq = l => [...new Set(l)];
+  const got = uniq([...nat.filter(h => h.hua !== "忌").map(h => GIVE[h.hua]), ...(up || !down && p.majorStars.length ? [knack(a, i)] : []), ...all.filter(n => HELP[n]).map(n => HELP[n]), ...(sun ? [`對面${op}是一生的甜，照得到這裡`] : []), ...(gift.length ? [`${nm(a, gift).join("、")}會把好處送過來`] : [])]);
+  const paid = uniq([...nat.filter(h => h.hua === "忌").map(h => GIVE[h.hua]), ...(down ? [`有「${knack(a, i)}」的底子，卻常使不出來`] : []), ...(p.majorStars.length ? [] : ["自己拿不定主意，容易跟著對面走"]), ...all.filter(n => COST[n]).map(n => COST[n]), ...(cloud ? [`對面${op}是一生最放不下的，會沖到這裡`] : []), ...(load.length ? [`${nm(a, load).join("、")}的心事會壓到這裡`] : [])]);
+  const g = nat.reduce((x, h) => x + ({ 祿: 2, 權: 1, 科: 1 }[h.hua] || 0), 0) + (up ? 1 : 0) + Math.min(2, all.filter(n => HELP[n]).length) + (gift.length > 1 ? 1 : 0) + (sun ? 1 : 0), b = (nat.some(h => h.hua === "忌") ? 2 : 0) + (down ? 1 : 0) + all.filter(n => COST[n]).length + (load.length > 1 ? 1 : 0) + (cloud ? 1 : 0);
+  return { got, paid, v: g + b < 2 ? "平淡" : g - b >= 2 ? "順多" : b - g >= 1 ? "難多" : "一半一半" };
+}
+const HOWSAY = { 順多: "先說他的福氣和本事，難處帶一句就好", 難多: "照實說難在哪裡，再說他憑什麼撐得過", 一半一半: "得和付都說，說清楚什麼時候是哪一面", 平淡: "平平常常，不搶戲，不要硬說成大福或大苦" };
+export const verdict = (a, i) => { const s = scale(a, i); return `${s.v}（${HOWSAY[s.v]}）。得：${s.got.join("；") || "沒有特別的助力，也沒有人來爭"}。付：${s.paid.join("；") || "沒有特別的難處"}`; };
+// 誰影響誰：由程式列成一句一句，寫完再逐條問一次
+export const SIDE = { 命宮: "他自己這個人", 兄弟宮: "手足和同伴", 夫妻宮: "感情", 子女宮: "晚輩和作品", 財帛宮: "錢", 疾厄宮: "身體", 遷移宮: "在外面", 僕役宮: "朋友和眾人", 官祿宮: "做事", 田宅宮: "家", 福德宮: "一個人時的心", 父母宮: "長輩和上司" };
+export function causes(a, i) { // [因, 果]，只留方向不會有兩種說法的
+  const to = j => [jiTo(a, j), luTo(a, j)], one = (x, y) => x !== y && !to(y).includes(x), t = jiTo(a, i), n = jiTo(a, t);
+  return [...a.palaces.map((p, j) => j).filter(j => jiTo(a, j) === i).map(j => [j, i]), [i, t], [t, n]].filter(([x, y]) => one(x, y)).filter((c, k, l) => l.findIndex(d => d.join() === c.join()) === k).slice(0, 4).map(([x, y]) => [SIDE[pn(a.palaces[x])], SIDE[pn(a.palaces[y])]]);
+}
 export function palms(a) { // 十二宮，照四股氣分四次走
-  const nat = natalHua(a), life = at(a, "命宮"), k = knots(a);
-  return FOUR.map(([x, y, z, w]) => { const ids = [x, y, z].map(n => at(a, n)); return `〔${w}。${force(a, ids, nat).t}〕\n` + ids.map(i => {
-    const from = a.palaces.map((p, j) => j).filter(j => j !== i && jiTo(a, j) === i), h = nat.filter(q => q.idx === i).map(q => GIVE[q.hua]), ji = jiTo(a, i);
-    return `  ${pn(a.palaces[i])}：質地是${feel(a, i)}。${h.length ? h.join("，") + "。" : ""}${from.length ? `${nm(a, from).join("、")}的心事落進這裡；` : ""}${ji === i ? "這裡的心事走不出去" : `這裡的心事走到${pn(a.palaces[ji])}`}；好處送到${pn(a.palaces[luTo(a, i)])}。${i !== life && k[0].loop.includes(i) ? "全盤的結在這裡。" : ""}`; }).join("\n"); });
+  const life = at(a, "命宮"), k = knots(a);
+  return FOUR.map(([x, y, z, w]) => `〔${w}〕\n` + [x, y, z].map(n => at(a, n)).map(i => { const ji = jiTo(a, i);
+    return `  ${pn(a.palaces[i])}：${verdict(a, i)}。姿勢：${feel(a, i)}。${ji === i ? "這裡的心事走不出去" : `這裡沒處理好，接著受影響的是${pn(a.palaces[ji])}`}；這裡順了，得好處的是${pn(a.palaces[luTo(a, i)])}。${i !== life && k[0].loop.includes(i) ? "全盤的心事最後會回到這裡。" : ""}`; }).join("\n"));
 }
 export function seasons(a, o) { // 一生的大限，不寫星名
   const nat = natalHua(a), ji = nat.find(h => h.hua === "忌").idx, f = i => FIELD[pn(a.palaces[i])];
