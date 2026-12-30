@@ -1,7 +1,8 @@
 // 一即一切，一切即一：先讀懂整張盤、凝成心得；再從任何一個窗口（某一宮、某一段時間）看回整個人。
 import { brief, around, m12, pn, has, cell } from "./brief.js";
 import { natalHua, layersFor } from "./analyze.js";
-import { HEART, KID, LU, JI, STEP } from "./notes.js"; import { LUOF, JIOF, OWN, face } from "./leaf.js";
+import { JI, STEP } from "./notes.js"; import { LUOF, JIOF, OWN } from "./leaf.js";
+import { whole, way } from "./whole.js";
 
 // 十二宮不是十二件事，是同一個人的十二個面。兩兩相對，互為表裡
 export const FACE = {
@@ -18,7 +19,7 @@ const flies = (a, i) => HUAS.map((h, k) => { const star = STEM[a.palaces[i].heav
 // 宮與宮怎麼牽動：每一宮的心往哪裡去（祿）、結在哪裡（忌）
 export function web(a) {
   const f = a.palaces.map((p, i) => flies(a, i)), get = (i, k) => f[i][k].to, out = [];
-  const inn = (k, j) => a.palaces.map((p, i) => i).filter(i => get(i, k) === j);
+  const inn = (k, j) => a.palaces.map((p, i) => i).filter(i => i !== j && get(i, k) === j);
   const rank = k => a.palaces.map((p, j) => [j, inn(k, j)]).filter(x => x[1].length >= 3).sort((x, y) => y[1].length - x[1].length);
   rank(0).slice(0, 2).forEach(([j, l]) => out.push(`${l.map(i => pn(a.palaces[i])).join("、")}都把好處送到${pn(a.palaces[j])}：這裡是全盤暖氣匯聚的地方。`));
   rank(3).slice(0, 2).forEach(([j, l]) => out.push(`${l.map(i => pn(a.palaces[i])).join("、")}的牽掛都結在${pn(a.palaces[j])}：全盤的心事最後都落在這裡，看任何一宮都要想到它。`));
@@ -27,48 +28,58 @@ export function web(a) {
   out.push(`他的心往${pn(a.palaces[get(life, 0)])}去，結在${pn(a.palaces[get(life, 3)])}。`);
   return { lines: out, f, inn };
 }
-const sit = (a, i) => { const m = a.palaces[i].majorStars.length ? a.palaces[i] : a.palaces[m12(i + 6)]; return m.majorStars.map(s => s.name); };
+const borrow = (a, i) => a.palaces[i].majorStars.length ? "" : `（這一宮沒有主星，下面是借對面${pn(a.palaces[m12(i + 6)])}的星來看，不可以說它們坐在${pn(a.palaces[i])}）`;
 const T = { decadal: "這個大限", age: "今年的小限", yearly: "這一年", monthly: "這個月", daily: "這一天" }, LN = { decadal: "大限", yearly: "流年", monthly: "流月", daily: "流日" };
 const ORDER = ["decadal", "yearly", "monthly", "daily"];
 const full = n => n === "命宮" ? n : n + "宮";
 
-export function chart(a, o) { // 永遠不變的整張盤，放最前面
-  const W = web(a), b = brief(a, { ...o, mode: "natal" }), [head, note] = b.split("【看盤筆記】");
-  return o.age <= 12 ? b : `${head}宮與宮的牽動：\n${W.lines.map(x => "  " + x).join("\n")}\n\n【看盤筆記】${note}`;
+export function chart(a, o) { // 永遠不變的整張盤，放最前面：先命格，再細節
+  const W = web(a), b = brief(a, { ...o, mode: "natal" }), [head, note] = b.split("【看盤筆記】"), w = `【命格：十二宮合起來是一個人】\n${whole(a, o)}`;
+  return o.age <= 12 ? `${head}${w}\n\n【看盤筆記】${note}` : `${head}${w}\n${W.lines.join("\n")}\n\n【看盤筆記】${note}`;
 }
 const ladder = (a, hz, kind, palace) => { // 由大到小走一遍
   const ks = kind === "age" ? ["decadal", "yearly"] : ORDER.slice(0, ORDER.indexOf(kind) + 1);
   return ks.map(k => { const h = hz[k], i = h.palaceNames.indexOf("命宮"), lu = has(a, h.mutagen[0]), ji = has(a, h.mutagen[3]);
     return `  ${T[k]}：走到本命${pn(a.palaces[i])}（${cell(a, i)}）。好處（${h.mutagen[0]}化祿）落在本命${pn(a.palaces[lu])}，牽掛（${h.mutagen[3]}化忌）落在本命${pn(a.palaces[ji])}`; }).join("\n");
 };
+// 他開口問事：先給整個人現在走到哪裡，再列出問題碰到的宮位。問得很廣或猜不出來，就只給整個人
+const ABOUT = [["夫妻宮", /感情|婚|伴|對象|愛|桃花|另一半|結婚|交往|分手|先生|太太|老公|老婆/], ["官祿宮", /工作|事業|上班|換工|職|升|考試|讀書|功課|學業|科系|創業|退休/], ["財帛宮", /錢|財|收入|賺|存|花費|投資|債/], ["田宅宮", /房|家裡|搬|買屋|住|不動產/], ["子女宮", /孩子|小孩|子女|兒子|女兒|晚輩|懷孕|生育/], ["疾厄宮", /身體|健康|累|睡|病/], ["父母宮", /父|母|爸|媽|長輩|上司|主管|老闆/], ["兄弟宮", /兄|弟|姊|妹|手足|合夥/], ["僕役宮", /朋友|同事|同學|人際|人緣|部屬|客戶/], ["遷移宮", /出國|出外|外地|旅行|搬到|移民|異鄉/], ["福德宮", /煩|心情|快樂|開心|焦慮|不安|孤單|心裡|意義/]];
+function asked(a, o, idx) {
+  const hit = ABOUT.filter(([, re]) => re.test(o.question)).map(x => x[0]).filter(n => o.age > 12 || !["夫妻宮", "子女宮", "財帛宮"].includes(n)).slice(0, 3), nat = natalHua(a).map(h => ({ ...h, when: "生年" })), child = o.age <= 12;
+  const out = [`【他開口問】「${o.question}」`, `他現在走到哪裡：\n${ladder(a, o.hz, "yearly")}`];
+  hit.forEach(n => { const i = idx(n); out.push(`這個問題碰到${n}（${FACE[n][0]}）：\n${around(a, i, nat)}${borrow(a, i) ? "\n" + borrow(a, i) : ""}`); if (!child) out.push(...way(a, i, o)); });
+  return out.join("\n");
+}
 export function focus(a, o) { // o.kind: palace|decadal|age|yearly|monthly|daily；o.palace: 哪一宮（配合時間也可以）；o.hz
   const nat = natalHua(a).map(h => ({ ...h, when: "生年" })), W = web(a), out = [], idx = n => a.palaces.findIndex(p => pn(p) === n);
   const child = o.age <= 12;
+  if (o.kind === "ask") return asked(a, o, idx);
   if (o.kind === "palace") {
     const i = idx(o.palace), f = W.f[i], from = k => W.inn(k, i).filter(j => j !== i).map(j => pn(a.palaces[j]));
     out.push(`【現在看的窗口】本命${o.palace}：${FACE[o.palace][0]}。`, `它在整張盤裡：\n${around(a, i, nat)}`, FACE[o.palace][1] + "。");
-    if (!child) {
-      out.push(`從這一宮出去：好處送到${pn(a.palaces[f[0].to])}，牽掛結在${pn(a.palaces[f[3].to])}${f[3].to === i ? "（又回到自己身上，放不開）" : ""}。`);
-      if (from(0).length) out.push(`把好處送進來的：${from(0).join("、")}。`);
-      if (from(3).length) out.push(`把牽掛帶進來的：${from(3).join("、")}。這一宮的難處，根常常在那邊。`);
-    }
-    out.push(`只有這個窗口才看得到的事：${face(o.palace)}。${sit(a, i).map(s => `${s}：${child ? KID[s] : HEART[s]}`).join("；")}。`);
-    if (!child) nat.filter(h => h.idx === i).forEach(h => out.push(h.hua === "忌" ? `他一生的忌就在這裡（${h.star}）：${JIOF[h.star]}。` : h.hua === "祿" ? `他一生的祿就在這裡（${h.star}）：${LUOF[h.star]}。` : `生年${h.star}化${h.hua}在這裡：${h.hua === "權" ? "他在這件事上想作主" : "他在這件事上容易得到好名聲、有人解圍"}。`));
-    if (!child) out.push(`寫之前先想通（不要一題一題回答）：${OWN[o.palace]}`);
-    out.push("這是他一輩子的這一面，不是今年的事，不要說今年、這十年。");
+    if (borrow(a, i)) out.push(borrow(a, i));
+    if (!child) out.push("從整個人走到這一宮：", ...way(a, i, o));
+    if (!child) out.push(`想通了才寫（不要一題一題回答）：照他這樣的命格，${OWN[o.palace]}`);
+    if (!child) out.push("這是他一輩子的這一面：說特性，也說這一面往後會怎麼走；歲數只能用上面列的大限，不要說今年。");
   } else {
     const L = layersFor(a, o.hz, o.kind === "age" ? "yearly" : o.kind), hua = L.flatMap(l => l.hua.map(h => ({ ...h, when: l.name === "本命" ? "生年" : l.name })));
     const age = o.hz.age, base = o.kind === "age" ? null : o.hz[o.kind], names = base ? base.palaceNames : age.palaceNames;
     const pal = o.palace || "命宮", i = names.findIndex(n => full(n) === pal);
     out.push(`【現在看的窗口】${T[o.kind]}${o.label ? `（${o.label}）` : ""}${o.palace && o.palace !== "命宮" ? `的${o.palace}：${FACE[o.palace][0]}` : ""}。`);
     out.push(`由大到小：\n  一生：命宮在${a.palaces[idx("命宮")].earthlyBranch}（${cell(a, idx("命宮"))}），生年的忌在${pn(a.palaces[nat.find(h => h.hua === "忌").idx])}\n${ladder(a, o.hz, o.kind)}`);
-    if (o.kind === "age") out.push(`今年的小限走到本命${pn(a.palaces[age.index])}（${cell(a, age.index)}）。流年是外面的天氣，小限是他自己這一年的心境；兩個一起看。`);
+    if (o.kind === "age") {
+      const y = o.hz.yearly.palaceNames.indexOf("命宮"), d = m12(age.index - y);
+      const rel = d === 0 ? "同在一宮：心裡想的和外面來的是同一件事，力量集中，也容易太用力" : d === 6 ? "正對面：外面推他往一邊，他心裡掛著另一邊，今年要學的是兩頭怎麼擺" : d % 4 === 0 ? "在同一個三合：內外接得上，心裡想做的，外面有地方使力" : "不在同一組：外面忙的和心裡想的是兩回事，要替心裡那件事另外留時間";
+      out.push(`今年的小限走到本命${pn(a.palaces[age.index])}（${cell(a, age.index)}）。流年是外面的天氣，小限是他自己這一年的心境。兩者${rel}。`);
+      age.mutagen.forEach((star, k) => { const x = has(a, star); if (x >= 0) hua.push({ star, hua: HUAS[k], idx: x, when: "小限" }); });
+    }
     out.push(`這個窗口落在本命${pn(a.palaces[i])}，四面是：\n${around(a, i, hua)}`);
     const lay = [["本命", pn(a.palaces[i])], ...(o.kind === "decadal" ? [] : [["這個大限", full(o.hz.decadal.palaceNames[i])]]), ...(["monthly", "daily"].includes(o.kind) ? [["今年", full(o.hz.yearly.palaceNames[i])]] : [])];
     out.push(`由小到大：同一格，${lay.map(([w, n]) => `在${w}是${n}`).join("，")}。眼前的事，是一生哪一門功課的回聲，從這裡看。`);
     const my = o.kind === "age" ? o.hz.age : base, st = has(a, my.mutagen[0]), jt = has(a, my.mutagen[3]), pl = pn(a.palaces[i]);
-    if (!child && !(o.palace && o.palace !== "命宮")) out.push(`${T[o.kind]}自己的事（這一篇主要寫這三件，它們怎麼一環扣一環）：\n  主場在${pl}：${STEP[pl]}。\n  順的地方，${my.mutagen[0]}化祿到${pn(a.palaces[st])}：${LUOF[my.mutagen[0]]}。\n  掛心的地方，${my.mutagen[3]}化忌到${pn(a.palaces[jt])}：${JIOF[my.mutagen[3]]}；${JI[pn(a.palaces[jt])]}。`);
-    else if (o.palace) out.push(`只有這個窗口才看得到的事：${face(o.palace)}。${sit(a, i).map(s => `${s}：${child ? KID[s] : HEART[s]}`).join("；")}。`);
+    if (!child && !(o.palace && o.palace !== "命宮")) out.push(`${T[o.kind]}（同一個人，走到這裡：把下面三件放回他的命格裡想，看他這樣的人遇到會怎樣）：\n  主場在${pl}：${STEP[pl]}。\n  順的地方，${my.mutagen[0]}化祿到${pn(a.palaces[st])}：${LUOF[my.mutagen[0]]}。\n  掛心的地方，${my.mutagen[3]}化忌到${pn(a.palaces[jt])}：${JIOF[my.mutagen[3]]}；${JI[pn(a.palaces[jt])]}。`);
+    if (borrow(a, i)) out.push(borrow(a, i));
+    if (!child) out.push("從整個人走到這一格：", ...way(a, i));
     const jis = hua.filter(h => h.hua === "忌"), hit = jis.filter(h => h.when !== "生年" && jis.some(x => x !== h && (x.idx === h.idx || m12(x.idx - h.idx) === 6)));
     if (hit.length) out.push(`幾層牽掛碰在一起：${[...new Set(hit.map(h => `${h.when}的忌落在本命${pn(a.palaces[h.idx])}`))].join("；")}，和別層的忌同宮或相對，這段時間的重點就在這裡。`);
     const lj = hua.filter(h => h.hua === "祿" && jis.some(j => j.idx === h.idx));

@@ -62,39 +62,3 @@ export function notes(a, nat, life, now, age) {
   if (now) { const p = pn(a.palaces[now.i]); out.push(`現在的大限踩在${p}：${STEP[p]}。`); const st = at(now.i).length ? at(now.i) : at(m12(now.i + 6)); st.filter(s => !use.includes(s)).forEach(s => out.push(`這十年要向${s}學：${HEART[s]}。`)); }
   return out;
 }
-// 說錯星就攔：找出文章裡和盤不符的句子
-const CN = "零一二三四五六七八九", cn = n => n < 10 ? CN[n] : n < 20 ? "十" + (n % 10 ? CN[n % 10] : "") : CN[n / 10 | 0] + "十" + (n % 10 ? CN[n % 10] : "");
-export function fixAge(text, given) {
-  const age = +given.match(/虛歲 (\d+)/)[1];
-  text = text.replace(/天鉅|天鈸/g, "天鉞");
-  if (age > 12) text = age >= 66 ? text.replace(/你(?!們)/g, "您") : text.replace(/您/g, "你");
-  return text.replace(/((?:今年|如今|現在|眼下|此刻)(?:你|您|他|她|這孩子)?(?:已經|正|剛好|也)?)([一二三四五六七八九十]{1,3}|\d{1,2})歲/g, (m, a, n) => a + (/\d/.test(n) ? age : cn(age)) + "歲").replace(/((?:你|您|他|她|這孩子)(?:如今|現在|今年)(?:已經|正)?)([一二三四五六七八九十]{1,3}|\d{1,2})歲/g, (m, a, n) => a + (/\d/.test(n) ? age : cn(age)) + "歲");
-}
-const STARS = "紫微|天機|太陽|武曲|天同|廉貞|天府|太陰|貪狼|巨門|天相|天梁|七殺|破軍|文昌|文曲|左輔|右弼|祿存|擎羊|陀羅|火星|鈴星|地空|地劫|天魁|天鉞|天馬";
-export function wrong(text, given) {
-  const ok = new Set([...given.matchAll(new RegExp(`(${STARS})化([祿權科忌])`, "g"))].map(m => m[1] + m[2])), bad = [];
-  const where = {}; // 本命：星在哪一宮
-  const twelve = given.split("十二宮：\n")[1].split("\n\n")[0].split("\n");
-  const empty = new Set();
-  twelve.forEach(l => { const m = l.match(/^\s*(\S+?宮)：(.*)$/); if (!m) return; if (m[2].startsWith("沒有主星")) empty.add(m[1]); (m[2].match(new RegExp(STARS, "g")) || []).forEach(s => { where[s] = m[1]; }); });
-  for (const s of text.match(/[^。！？\n]+[。！？]?/g) || []) {
-    let why = "";
-    for (const m of s.matchAll(new RegExp(`(${STARS})(?:星)?化([祿權科忌])`, "g"))) if (!ok.has(m[1] + m[2])) why = `盤上沒有${m[1]}化${m[2]}`;
-    if (!why && /命宮[^，。]{0,6}(沒有主星|是空宮|無主星)/.test(s) && !empty.has("命宮")) why = "命宮有主星";
-    for (const m of s.matchAll(new RegExp(`(命|兄弟|夫妻|子女|財帛|疾厄|遷移|僕役|官祿|田宅|福德|父母)宮(?:的|裡的|裡有|有|坐著|坐)(${STARS})`, "g"))) if (!why && where[m[2]] !== m[1] + "宮" && !/大限|這十年|這一年|這個月|借|對面/.test(s)) why = `${m[2]}在${where[m[2]] || "別處"}，不在${m[1]}宮`;
-    const kid = +(given.match(/虛歲 (\d+)/) || [])[1] <= 12;
-    if (!why) for (const m of s.matchAll(/([一二三四五六七八九十]{1,3}|\d{1,2})(?:歲)?[到至–~～-]([一二三四五六七八九十]{1,3}|\d{1,2})歲/g)) {
-      const num = x => /\d/.test(x) ? +x : (() => { const [t, o] = x.includes("十") ? x.split("十") : ["", x]; return (x.includes("十") ? (t ? CN.indexOf(t) : 1) * 10 : 0) + (o ? CN.indexOf(o) : 0); })();
-      const spans = [...given.matchAll(/(\d+)–(\d+)歲/g)].map(q => [+q[1], +q[2]]), x = num(m[1]), y = num(m[2]);
-      if (spans.length && !spans.some(q => q[0] === x || q[1] === y)) why = `盤上沒有${m[0]}這一段大限，不要提歲數範圍`;
-      else if (spans.length && !spans.some(q => q[0] === x && q[1] === y) && !spans.some(q => q[0] === x && spans.some(z => z[1] === y))) why = `大限的歲數寫錯了（${m[0]}），不要提歲數範圍`;
-    }
-    if (!why && /[A-Za-z]{3,}/.test(s)) why = "夾了英文，要改成中文";
-    if (!why && !kid && /(孫子|孫女|孫兒|外孫|兒子|女兒|太太|老婆|老公|丈夫|老伴)/.test(s) && !/若|如果|要是|假如|或許|也許|的話|不管|無論/.test(s)) why = "我們不知道他有沒有這些家人，要改成「若有」的說法，或改成不提家人";
-    if (!why && kid && /(虧欠|劫難|命苦|孤獨|離婚|婚姻|賺錢|事業)/.test(s)) why = `這是說給父母聽的小孩的事，不可以出現「${s.match(/虧欠|劫難|命苦|孤獨|離婚|婚姻|賺錢|事業/)[0]}」這個詞，換成孩子的日常說法`;
-    const old = +(given.match(/虛歲 (\d+)/) || [])[1] >= 66, dark = s.match(/舊疾|舊傷|隱痛|病痛|暮色|殘年|清算|晚景|風燭|大拆|所剩|時日/);
-    if (!why && old && dark) why = `對長輩不可以說「${dark[0]}」，改成溫暖明亮的說法，也不要當成他真的有病`;
-    if (why) bad.push({ s, why });
-  }
-  return bad;
-}

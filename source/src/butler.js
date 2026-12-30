@@ -1,6 +1,6 @@
 // 給小管家用的單一檔案：zwBrief(json) → {brief, mind, ask}；zwWrong(text, brief) → [{s, why}]
 import { astro } from "iztro";
-import { brief } from "./brief.js"; import { mindFor, askFor } from "./mind.js"; import { wrong, fixAge } from "./notes.js";
+import { brief } from "./brief.js"; import { mindFor, askFor } from "./mind.js"; import { wrong, fixAge } from "./check.js";
 globalThis.zwBrief = js => {
   const o = JSON.parse(js), a = o.lunar ? astro.byLunar(o.date, o.hour, o.gender, !!o.leap, true, "zh-TW") : astro.bySolar(o.date, o.hour, o.gender, true, "zh-TW");
   const by = a.rawDates.lunarDate.lunarYear, hz = a.horoscope(o.when, 6), now = astro.bySolar(o.when, 6, o.gender, true, "zh-TW").rawDates.lunarDate.lunarYear;
@@ -11,7 +11,7 @@ globalThis.zwBrief = js => {
 };
 globalThis.zwAge = (t, b) => JSON.stringify(fixAge(t, b));
 globalThis.zwWrong = (t, b) => JSON.stringify(wrong(t, b));
-import { chart, focus } from "./focus.js"; import { readFor, viewFor } from "./mind.js";
+import { chart, focus } from "./focus.js"; import { palms, seasons } from "./whole.js"; import { readFor, viewFor, WALK, TIME, BACK, JUDGE } from "./mind.js";
 // 新：zwOpen(json) → 整張盤與讀盤的題目；zwView(json) → 某一個窗口
 const open = o => {
   const a = o.lunar ? astro.byLunar(o.date, o.hour, o.gender, !!o.leap, true, "zh-TW") : astro.bySolar(o.date, o.hour, o.gender, true, "zh-TW");
@@ -20,10 +20,12 @@ const open = o => {
 };
 globalThis.zwOpen = js => {
   const o = JSON.parse(js), c = open(o);
-  return JSON.stringify({ mind: mindFor(c.age), chart: chart(c.a, { gender: o.gender, birthYear: c.by, age: c.age, hz: c.hz, hzFor: c.hzFor }), read: readFor(c.age), natal: askFor("natal", c.age, o.gender), age: c.age, solar: c.a.solarDate, lunar: c.a.lunarDate, time: c.a.time });
+  const full = chart(c.a, { gender: o.gender, birthYear: c.by, age: c.age, hz: c.hz, hzFor: c.hzFor });
+  const head = c.age <= 12 ? full : full.split("\n\n").filter(x => /^(【命盤】|光：|命宮|身宮|一生的流動)/.test(x)).join("\n\n");
+  return JSON.stringify({ mind: mindFor(c.age), chart: full, head, read: readFor(c.age), walk: `${WALK}\n\n${c.age > 12 ? palms(c.a) : ""}`, life: `${TIME}\n\n${c.age > 12 ? seasons(c.a, { age: c.age, birthYear: c.by, hzFor: c.hzFor }) : ""}`, back: BACK, judge: JUDGE, natal: askFor("natal", c.age, o.gender), age: c.age, solar: c.a.solarDate, lunar: c.a.lunarDate, time: c.a.time });
 };
 globalThis.zwView = js => {
   const o = JSON.parse(js), c = open(o), d = c.a.palaces[c.hz.decadal.index].decadal.range;
   const label = { decadal: `${d[0]}–${d[1]} 歲`, age: `${c.now} 年`, yearly: `${c.now} 年`, monthly: `農曆${c.hz.lunarDate.replace(/^.{4}年?/, "").replace(/月.*/, "月")}`, daily: o.when }[o.kind] || "";
-  return JSON.stringify({ focus: focus(c.a, { kind: o.kind, palace: o.palace, hz: c.hz, age: c.age, label }), ask: viewFor(o.kind, c.age, o.gender, o.palace) });
+  return JSON.stringify({ focus: focus(c.a, { kind: o.kind, palace: o.palace, question: o.question, hz: c.hz, age: c.age, birthYear: c.by, hzFor: c.hzFor, label }), ask: viewFor(o.kind, c.age, o.gender, o.palace) });
 };
