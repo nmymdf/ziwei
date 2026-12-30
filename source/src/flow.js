@@ -1,6 +1,6 @@
 // 老師傅的次第：看懂整個人 → 帶著他走進十二宮 → 走過一生 → 才回答窗口 → 遮掉名字認人 → 認不出來就整篇重寫。
 // say(messages, {max, temp}) 由外面給（考試程式或電腦版），這裡不管用哪個引擎。
-import { wrong, fixAge, drop, PAL, ageOf } from "./check.js"; import { DECOY, WHOSE, GIST, PICK } from "./mind.js";
+import { wrong, fixAge, drop, PAL, ageOf, sentences } from "./check.js"; import { DECOY, WHOSE, GIST, PICK, TELL } from "./mind.js";
 
 const STAR = /紫微|天機|太陽|武曲|天同|廉貞|天府|太陰|貪狼|巨門|天相|天梁|七殺|破軍|文昌|文曲|左輔|右弼|祿存|擎羊|陀羅|火星|鈴星|地空|地劫|天魁|天鉞|天馬|化[祿權科忌]/;
 const row = (t, head) => t.split("\n").map(l => l.replace(/^[\s*・\-#]+/, "").replace(/\*\*/g, "").trim()).filter(l => l.startsWith(head)).map(l => head + "：" + l.slice(head.length).replace(/^\s*(（[^）]*）|【[^】]*】)*\s*[：:]?\s*/, ""))[0];
@@ -19,7 +19,7 @@ export async function findRoot(say, m, open, log = () => { }) {
   return best;
 }
 // 有星名的那一行不算數：那是在講星，不是在講人。照抄示範的也不算數
-const HOLLOW = /轉化|疑慮|邊界|能量|節奏|轉換成|掌控感|安全感|證明自己|自我價值|內在的/, near = (x, y) => { const p = t => t.replace(/[^\u4e00-\u9fff]/g, ""), a = p(x), b = p(y); for (let i = 0; i + 8 <= a.length; i++) if (b.includes(a.slice(i, i + 8))) return true; return false; };
+const HOLLOW = /身體發出|轉化|疑慮|邊界|能量|節奏|轉換成|掌控感|安全感|證明自己|自我價值|內在的/, near = (x, y) => { const p = t => t.replace(/[^\u4e00-\u9fff]/g, ""), a = p(x), b = p(y); for (let i = 0; i + 8 <= a.length; i++) if (b.includes(a.slice(i, i + 8))) return true; return false; };
 // 講星的、空的、和別面說一樣的話的，都不算數，退回重想。loose：第二次還是這樣就先收下，不要空著
 // 它常把一宮的幾句分成幾行寫：接回同一行，空一行才算完
 const glue = (keys, t) => { const out = []; let on = false; for (const l of t.split("\n").map(x => x.trim().replace(/^[*・\-#\s]+/, "").replace(/\*\*/g, ""))) { if (keys.some(k => l.startsWith(k))) { out.push(l); on = true; } else if (!l) on = false; else if (on) out[out.length - 1] += l; } return out.join("\n"); };
@@ -42,36 +42,28 @@ export async function readChart(say, open, log = () => { }) {
   const root = await findRoot(say, [...m, me(self)], open, log); self += "\n\n" + root;
   // 從這裡起收起星盤，只帶著這個人走：看得到星，就會回去講星
   m.length = 0; m.push(sys, u("把整張盤看成一個人，寫下你看懂的這個人。"), me(self));
-  const full = async (keys, ask, what, seen = {}) => { // 要一行一行齊全；缺的再問一次
-    let o = table(keys, fix(await say([...m, u(ask)], { max: 1300, temp: .6, fresh: true })), seen);
-    const no = keys.filter(k => !o[k]);
-    if (no.length) { log("補", no.join("、")); o = table(no, fix(await say([...m, u(ask), me(list(keys, o)), u(`${no.join("、")}還沒看通。只寫這幾行，同樣的格式，從這個人的根重新想一件別面沒說過、看得見的事。不要星名，不要「轉化」這類抽象的詞。`)], { max: 700, temp: .7, fresh: true })), o, true); }
-    for (const k of keys.filter(k => !o[k])) { // 還是沒有就一行一行問，十二宮、每個大限都不可以空著
-      const x = fix(await say([...m, u(ask), me(list(keys, o) || "（想一想）"), u(`現在只寫「${k}」這一行，兩句話，說看得見的事，不要星名。`)], { max: 200, temp: .6, fresh: true })).split("\n").map(l => l.trim()).filter(Boolean).slice(0, 2).join("");
-      o[k] = (row(norm(x), k) || `${k}：${x}`).split(/(?<=。)/).filter(z => !STAR.test(z)).join("") || `${k}：`; log("單問", o[k]);
-    }
-    log(what, list(keys, o)); return o;
-  };
-  const ages = spans(open.chart);
-  let twelve = {};
-  // 三宮一口氣，一宮一宮走；換一口氣就從頭看這個人，免得抄自己
+  // 一格一格走。跟抄筆記、太空、和別面說一樣的，退回重想，最多三次
   const mimic = (l, x) => x.no.filter(w => l.includes(w)).length > 1 || /順多|難多|一半一半|平平常常|好處送|心事(會)?壓|宮/.test(l.slice(x.k.length));
-  let talk = [];
-  for (const [n, x] of open.walk.entries()) {
-    if (n % 3 === 0) talk = [...m];
-    talk.push(u(x.q)); let l = "", why = "", form = true;
-    for (let t = 0; t < 3; t++) {
-      const r = table([x.k], fix(await say([...talk, ...(why ? (form ? [me(l), u(`${why}。整行重寫，格式一樣。`)] : [me("（想一想）"), u(`只寫這一行，把每個空格填滿：\n${x.k}：①____。②____。③____。因為____。所以____。`)]) : [])], { max: 260, temp: .6 + t * .1, fresh: true })), {}, true)[x.k] || (why ? l : ""), dup = Object.entries(twelve).find(([, v]) => near(v, r));
-      l = r || l; form = /①.+②.+③/.test(r); why = !form ? "用宮名開頭，照①②③因為所以的樣子填，不要星名" : mimic(r, x) ? "這是在抄筆記，不是在說人。說他實際上會做什麼、結果怎樣，不要出現筆記裡的話，也不要出現宮名" : dup ? "這句話別面已經說過了，說這一面才有的事" : HOLLOW.test(r) ? `「${r.match(HOLLOW)[0]}」太空了，換成看得見的事` : "";
-      if (!why) break; log("再想", `${x.k}：${why}\n  ${r}`);
+  const walk = async (items, what, every) => {
+    const got = {}; let talk = [];
+    for (const [n, x] of items.entries()) {
+      if (n % every === 0) talk = [...m];
+      talk.push(u(x.q)); let l = "", why = "", form = true;
+      for (let t = 0; t < 3; t++) {
+        const r = table([x.k], fix(await say([...talk, ...(why ? (form ? [me(l), u(`${why}。整行重寫，格式一樣。`)] : [me("（想一想）"), u(`只寫這一行，把每個空格填滿：\n${x.k}：①____。②____。③____。因為____。所以____。`)]) : [])], { max: 260, temp: .6 + t * .1, fresh: true })), {}, true)[x.k] || "", dup = Object.values(got).find(v => near(v, r));
+        l = r || l; form = /①.+②.+③/.test(r); why = !form ? "照①②③因為所以的樣子填，不要星名" : mimic(r, x) ? "這是在抄筆記，不是在說人。說他實際上會做什麼、結果怎樣，不要出現筆記裡的話，也不要出現宮名" : dup ? "這句話前面已經說過了，說這裡才有的事" : HOLLOW.test(r) ? `「${r.match(HOLLOW)[0]}」太空了，換成看得見的事` : "";
+        if (!why) break; log("再想", `${x.k}：${why}\n  ${r}`);
+      }
+      talk.push(me(l || `${x.k}：`)); got[x.k] = l || `${x.k}：`; log(what, got[x.k]);
     }
-    talk.push(me(l || `${x.k}：`)); twelve[x.k] = l || `${x.k}：`; log("走進", twelve[x.k]);
-  }
+    return got;
+  };
+  const ages = open.life.map(x => x.k), twelve = await walk(open.walk, "走進", 3); // 三宮一口氣；換一口氣就從頭看這個人，免得抄自己
   for (const [k, w] of worn(twelve)) { // 同一個說法貼在三宮以上：只留最先的兩宮，其餘換成那一宮自己的事
     const x = fix(await say([sys, u("把整張盤看成一個人，寫下你看懂的這個人。"), me(self), u(open.walk.find(q => q.k === k).q), me(twelve[k]), u(`「${w}」這個說法，好幾宮都用過了。${k}重寫一行，三句，說這一宮才有的實事，不要再用這個說法，也不要星名。`)], { max: 260, temp: .7, fresh: true })), l = row(norm(x), k);
     if (l && l.length > 20 && !STAR.test(l) && !l.includes(w)) { log("換說法", `${k}（${w}）→ ${l}`); twelve[k] = l; }
   }
-  let life = await full(ages, open.life, "一生");
+  const life = await walk(open.life, "走過", 99);
   const heart = await line(`【這個人】\n${self}\n\n【他走進十二宮】\n${list(PAL, twelve)}\n\n【他走過一生】\n${list(ages, life)}`, open.chart);
   // 後面每一篇都從這一份心得出發：同一個人，只讀一次
   return { base: baseOf(open, heart), heart };
@@ -116,25 +108,43 @@ export async function against(say, text, view, said) {
   for (const x of said) if (await ask(PICK.clash(x)) === 2) out.push(`和你先前對他說過的「${x}」相反，要說得合起來`);
   return out;
 }
+// 照抄自己的本子、同一句話說好幾次：都還沒有真的在跟他說話
+export function stale(text, notes) {
+  const out = [], run = t => t.split(/[^\u4e00-\u9fff]+/), cnt = new Map(), copied = sentences(text).filter(s => near(s, notes) );
+  if (copied.length > 5) out.push("照抄本子上的句子太多，要合上本子，用當面說的話，說本子裡還沒寫到的情形");
+  for (const c of run(text)) for (let i = 0; i + 5 <= c.length; i++) cnt.set(c.slice(i, i + 5), (cnt.get(c.slice(i, i + 5)) || 0) + 1);
+  const w = [...cnt].filter(x => x[1] > 2).sort((x, y) => y[1] - x[1])[0]; if (w) out.push(`「${w[0]}」說了${w[1]}次，同一個說法只能說一次`);
+  return out;
+}
 const TAIL = /真正的[^，。]{1,12}(不是|不在)[^。]{2,40}(而是|而在)|允許自己|放過自己|慢慢來就好|那根弦|緊繃的弦|不完美|試著|願你/;
 // said：同一個人先前每一篇的判斷。寫完把這篇的判斷也放進去，下一篇就對得上
 export async function writeView(say, { base, heart, said = [] }, open, view, log = () => { }) { // view = {focus, ask, tests}；一生總論沒有 focus
   const past = said.flatMap(x => x.gist), given = view.focus ? open.chart + "\n\n" + view.focus : open.chart, root = rootOf(heart);
   const q = (view.focus ? view.focus + "\n\n" + linked(heart, view.focus) : "") + (past.length ? `你先前對他說過（不可以相反，也不要重複同一個勸告）：\n${said.map(x => `・${x.name}：${x.gist.join("；")}`).join("\n")}\n\n` : "") + view.ask;
-  const draft = more => say([...base, { role: "user", content: q + more }], { max: 1900, temp: .6, fresh: true }).then(t => fixAge(t, given));
+  // 大人：先填草稿（看著盤和心得），再合上本子，只帶著這個人和草稿開口
+  let sheet = "";
+  if (view.sheet && open.walk.length) {
+    const qs = q.slice(0, q.length - view.ask.length) + view.sheet, m = [...base, { role: "user", content: qs }];
+    const read = t => table(view.keys, t, {}, true); let o = {};
+    for (let t = 0; t < 3 && Object.keys(o).length < view.keys.length; t++) o = { ...read(fixAge(await say(m, { max: 900, temp: .6 + t * .1, fresh: 2 }), given)), ...o };
+    sheet = list(view.keys, o); log("草稿", sheet);
+  }
+  const who = heart.split("【他走進十二宮】")[0].split(/\n(?=根：)/), lines = who[1] ? who[1].split("\n").filter(l => /^(根|本事|代價|命格)：/.test(l)).join("\n") : "";
+  const mouth = more => [{ role: "system", content: TELL }, { role: "user", content: `【這個人】\n${lines}\n\n${(view.focus.match(/【他開口問】[^\n]*/) || [""])[0]}\n【你的草稿】\n${sheet}\n\n${view.tell}${more}` }];
+  const draft = more => say(sheet ? mouth(more) : [...base, { role: "user", content: q + more }], { max: 1900, temp: .6, fresh: 2 }).then(t => fixAge(t, given));
   let text = await draft(""), tries = 0, best = null;
   for (; ; tries++) {
-    const w = root ? await whose(say, text, root) : { ok: true }, bad = wrong(text, given), no = await against(say, text, view, past.slice(-9)), score = (w.ok ? 0 : 2) + no.length + bad.length / 2;
+    const w = root ? await whose(say, text, root) : { ok: true }, bad = wrong(text, given), no = [...await against(say, text, view, past.slice(-9)), ...stale(text, heart + (view.focus || ""))], score = (w.ok ? 0 : .7) + no.length + bad.length / 2;
     log("對照", `${w.ok ? "認得出是他" : "認成：" + w.got}${no.length ? `；不合 ${no.length} 條：${no.join("；")}` : "；和盤、和前面說的都合"}${bad.length ? `（事實錯 ${bad.length} 句：${bad.map(b => b.why).join("；")}）` : ""}`);
     if (!best || score < best.score) best = { text, score, no };
-    if (w.ok && !no.length && bad.length < 4 || tries > 1) break;
+    if ((w.ok || tries) && !no.length && bad.length < 4 || tries > 1) break; // 認不出來只重寫一次：順的那幾宮，本來就不是他受苦的樣子
     text = await draft(`\n\n你剛才寫過一篇，要整篇重寫，因為：\n${[...(w.ok ? [] : [`別人讀了，認不出是他。他的根是「${root.replace(/。$/, "")}」`]), ...no, ...bad.slice(0, 4).map(b => b.why)].map(x => "・" + x).join("\n")}`);
   }
   text = best.text;
   // 結尾：落在這個窗口的判斷，不收在格言和安慰
   const ps = text.split(/\n+/).filter(p => p.trim()), last = ps[ps.length - 1];
   if (ps.length > 1 && open.walk && open.walk.length && TAIL.test(last)) {
-    const n = fixAge((await say([...base, { role: "user", content: q }, { role: "assistant", content: ps.slice(0, -1).join("\n\n") }, { role: "user", content: "接著只寫最後一段，三句以內：這裡最值得他放心的是哪一件實事，最該留意的是哪一件，什麼做法會吃虧。說完就停，不要格言，不要安慰，不要「真正的」「允許」「試著」。" }], { max: 260, temp: .5, fresh: true })).trim(), given);
+    const n = fixAge((await say([...(sheet ? mouth("") : [...base, { role: "user", content: q }]), { role: "assistant", content: ps.slice(0, -1).join("\n\n") }, { role: "user", content: "接著只寫最後一段，三句以內：這裡最值得他放心的是哪一件實事，最該留意的是哪一件，什麼做法會吃虧。說完就停，不要格言，不要安慰，不要「真正的」「允許」「試著」。" }], { max: 260, temp: .5, fresh: true })).trim(), given);
     if (n.length > 30 && !TAIL.test(n)) { log("換結尾", `原：${last}\n  新：${n}`); text = [...ps.slice(0, -1), n].join("\n\n"); }
   }
   for (const b of wrong(text, given)) text = await mend(say, text, b, given, log);

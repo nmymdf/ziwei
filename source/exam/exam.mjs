@@ -1,5 +1,5 @@
 // 考試：node exam/exam.mjs 誰 輸出資料夾 窗口,窗口…   引擎先開好：llama-server（網址用 LLM，預設 http://127.0.0.1:8091）
-// SLOT=0 或 1：讀盤和寫稿固定用這一格，逐條對的小題目都放第 2 格，免得把讀好的盤擠掉
+// SLOT=0 或 1：讀盤和寫稿固定用這一格，開口寫和逐條對放在第 2、3 格（引擎開 4 格），免得把讀好的盤擠掉
 // 窗口：natal｜palace:田宅宮｜decadal｜age｜yearly｜monthly｜daily｜ask:問題
 import fs from "node:fs"; import { createHash } from "node:crypto"; import path from "node:path"; import * as OpenCC from "opencc-js"; import { load, birth } from "./load.mjs";
 const [, , who, dir, items] = process.argv, URL_ = process.env.LLM || "http://127.0.0.1:8091", tw = OpenCC.Converter({ from: "cn", to: "tw" });
@@ -14,7 +14,7 @@ async function say(messages, opt) {
 }
 async function ask(messages, { max, temp, fresh }) { // fresh：不要照抄題目和自己寫過的長句
   // 用串流收，免得讀題太久被當成斷線
-  const r = await fetch(URL_ + "/v1/chat/completions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages, max_tokens: max, temperature: temp, ...(fresh ? { dry_multiplier: .6, dry_base: 1.75, dry_allowed_length: 8, dry_penalty_last_n: 8192 } : {}), stream: true, return_progress: true, ...(process.env.SLOT ? { id_slot: messages.length <= 2 && max <= 260 ? 2 : +process.env.SLOT } : {}), cache_prompt: true, chat_template_kwargs: { enable_thinking: false } }) });
+  const r = await fetch(URL_ + "/v1/chat/completions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages, max_tokens: max, temperature: temp, ...(fresh ? { dry_multiplier: fresh === 2 ? .8 : .6, dry_base: 1.75, dry_allowed_length: fresh === 2 ? 4 : 8, dry_penalty_last_n: 8192 } : {}), stream: true, return_progress: true, ...(process.env.SLOT ? { id_slot: +process.env.SLOT + (messages.length <= 2 ? 2 : 0) } : {}), cache_prompt: true, chat_template_kwargs: { enable_thinking: false } }) });
   if (!r.ok) throw Error(await r.text());
   let buf = "", text = "", end = ""; const dec = new TextDecoder();
   for await (const c of r.body) { buf += dec.decode(c, { stream: true }); const ls = buf.split("\n"); buf = ls.pop(); for (const l of ls) if (l.startsWith("data: {")) { const x = JSON.parse(l.slice(6)).choices?.[0]; if (x?.delta?.content) { text += x.delta.content; toks++; } if (x?.finish_reason) end = x.finish_reason; } }

@@ -59,7 +59,7 @@ const hits = o => ABOUT.filter(([, re]) => re.test(o.question)).map(x => x[0]).f
 function asked(a, o, idx) {
   const hit = hits(o), nat = natalHua(a).map(h => ({ ...h, when: "生年" })), child = o.age <= 12;
   const out = [`【他開口問】「${o.question}」`, `他現在走到哪裡：\n${ladder(a, o.hz, "yearly")}`];
-  hit.forEach(n => { const i = idx(n); out.push(`這個問題碰到${n}（${FACE[n][0]}）：\n${around(a, i, nat)}${borrow(a, i) ? "\n" + borrow(a, i) : ""}`); if (!child) out.push(cards(a, i, o.age), ...way(a, i, o)); });
+  hit.forEach(n => { const i = idx(n); out.push(`這個問題碰到${n}（${FACE[n][0]}）${child ? `：\n${around(a, i, nat)}${borrow(a, i) ? "\n" + borrow(a, i) : ""}` : "。"}`); if (!child) out.push(cards(a, i, o.age), ...way(a, i, o)); });
   return out.join("\n");
 }
 export function focus(a, o) { // o.kind: palace|decadal|age|yearly|monthly|daily；o.palace: 哪一宮（配合時間也可以）；o.hz
@@ -68,8 +68,8 @@ export function focus(a, o) { // o.kind: palace|decadal|age|yearly|monthly|daily
   if (o.kind === "ask") return asked(a, o, idx);
   if (o.kind === "palace") {
     const i = idx(o.palace), f = W.f[i], from = k => W.inn(k, i).filter(j => j !== i).map(j => pn(a.palaces[j]));
-    out.push(`【現在看的窗口】本命${o.palace}：${FACE[o.palace][0]}。`, `它在整張盤裡：\n${around(a, i, nat)}`, FACE[o.palace][1] + "。");
-    if (borrow(a, i)) out.push(borrow(a, i));
+    out.push(`【現在看的窗口】本命${o.palace}：${FACE[o.palace][0]}。`, ...(child ? [`它在整張盤裡：\n${around(a, i, nat)}`] : []), FACE[o.palace][1] + "。");
+    if (child && borrow(a, i)) out.push(borrow(a, i));
     if (!child) out.push(cards(a, i, o.age), "從整個人走到這一宮：", ...way(a, i, o));
     if (!child) out.push("這是他一輩子的這一面：說特性，也說這一面往後會怎麼走；歲數只能用上面列的大限，不要說今年。");
   } else {
