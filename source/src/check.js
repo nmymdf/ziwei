@@ -52,6 +52,11 @@ function star(s, f) {
     const ok = names(f, m[1]);
     if (!(/照|沖|衝/.test(m[2]) ? near(ok) : ok).includes(m[3])) return `${tell(m[1])}，不在${m[3]}`;
   }
+  if (/今年[^，。]{0,3}(\d+|[一二三四五六七八九十]+)[到至–-](\d+|[一二三四五六七八九十]+)歲/.test(s)) return "把大限的歲數說成今年的歲數，不要提歲數";
+  if (/這[幾三五]年，?[^，。]{0,3}走到/.test(s)) return "流年只管今年一年，不是這幾年";
+  // 「大限走到僕役宮，天同落在那裡」：說的是那一宮，星要真的在
+  const there = s.match(new RegExp(`(${P})，([^。；]{0,24}?)(?:落在|就在|坐在|都在|守在)(?:那裡|這裡|此處)`));
+  if (there && !/借|對面|化/.test(s)) for (const n of there[2].match(new RegExp(STARS, "g")) || []) if (!names(f, n).includes(there[1])) return `${tell(n)}，不在${there[1]}`;
   const W = { 大限: "大限|這十年", 流年: "流年|今年|這一年", 流月: "流月|這個月", 流日: "流日|今天|這一天", 小限: "小限" };
   for (const k in f.now) for (const m of s.matchAll(new RegExp(`(${W[k]})([^，。；、！？]{0,6}?)(?:走到|走入|走進|走在|踩在|踩到|步入|進入|來到|落在)了?(?:本命的?|你的|您的|他的|她的)?(${P})`, "g")))
     if (!/上一|前一|下一|接下來|之後|過去|早年/.test(s) && !/小限|化|祿|忌|權|科|好處|牽掛/.test(m[2]) && m[3] !== f.now[k]) return `${k}走到的是本命${f.now[k]}，不是${m[3]}`;

@@ -11,7 +11,7 @@ globalThis.zwBrief = js => {
 };
 globalThis.zwAge = (t, b) => JSON.stringify(fixAge(t, b));
 globalThis.zwWrong = (t, b) => JSON.stringify(wrong(t, b));
-import { chart, focus } from "./focus.js"; import { palms, seasons, seed } from "./whole.js"; import { readFor, viewFor, WALK, TIME, ROOT, ROOT2 } from "./mind.js";
+import { chart, focus } from "./focus.js"; import { palms, seasons, seed, drive } from "./whole.js"; import { readFor, viewFor, WALK, TIME, ROOT, ROOT2 } from "./mind.js";
 // 新：zwOpen(json) → 整張盤與讀盤的題目；zwView(json) → 某一個窗口
 const open = o => {
   const a = o.lunar ? astro.byLunar(o.date, o.hour, o.gender, !!o.leap, true, "zh-TW") : astro.bySolar(o.date, o.hour, o.gender, true, "zh-TW");
@@ -22,7 +22,7 @@ globalThis.zwOpen = js => {
   const o = JSON.parse(js), c = open(o);
   const full = chart(c.a, { gender: o.gender, birthYear: c.by, age: c.age, hz: c.hz, hzFor: c.hzFor });
   const head = c.age <= 12 ? full : full.split("\n\n").filter(x => /^(【命盤】|光：|命宮|身宮|一生的流動)/.test(x)).join("\n\n");
-  return JSON.stringify({ mind: mindFor(c.age), chart: full, head, read: readFor(c.age), root: `${ROOT}\n${seed(c.a)}\n\n${ROOT2}`, walk: c.age > 12 ? palms(c.a).map(x => `${WALK}\n${x}`) : [], life: `${TIME}\n\n${c.age > 12 ? seasons(c.a, { age: c.age, birthYear: c.by, hzFor: c.hzFor }) : ""}`, natal: askFor("natal", c.age, o.gender), age: c.age, solar: c.a.solarDate, lunar: c.a.lunarDate, time: c.a.time });
+  return JSON.stringify({ mind: mindFor(c.age), chart: full, head, read: readFor(c.age), root: `${ROOT}\n${seed(c.a)}\n\n${ROOT2.replace("【動力】", drive(c.a))}`, walk: c.age > 12 ? palms(c.a).map(x => `${WALK}\n${x}`) : [], life: `${TIME}\n\n${c.age > 12 ? seasons(c.a, { age: c.age, birthYear: c.by, hzFor: c.hzFor }) : ""}`, natal: askFor("natal", c.age, o.gender), age: c.age, solar: c.a.solarDate, lunar: c.a.lunarDate, time: c.a.time });
 };
 globalThis.zwView = js => {
   const o = JSON.parse(js), c = open(o), d = c.a.palaces[c.hz.decadal.index].decadal.range;

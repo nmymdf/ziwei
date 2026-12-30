@@ -49,12 +49,12 @@ export function whole(a, o) { // 命格
 }
 // 由整個人走到某一宮：它和命宮什麼關係、誰牽著它、它又牽動誰、一生什麼時候會被叫醒
 export function way(a, i, o) {
-  const life = at(a, "命宮"), k = knots(a), me = pn(a.palaces[i]), out = [], d = m12(i - life), nat = natalHua(a);
+  const life = at(a, "命宮"), k = knots(a), me = pn(a.palaces[i]), out = [`他在這一面使得上的本事：${knack(a, i)}。`], d = m12(i - life), nat = natalHua(a);
   if (i !== life) out.push(`${me}和命宮的關係：${d === 6 ? "正對面，他是什麼樣的人，這裡就照出什麼" : d % 4 === 0 ? "同一口氣，他的本性直接在這裡用出來" : d === 1 || d === 11 ? "緊鄰，貼身影響他，他自己常沒發覺" : "不直接相照，要透過別的宮才連得到，所以他自己不容易看懂這一面"}。`);
   const t = trail(a, i), from = a.palaces.map((p, j) => j).filter(j => j !== i && jiTo(a, j) === i), gift = a.palaces.map((p, j) => j).filter(j => j !== i && luTo(a, j) === i);
   if (from.length) out.push(`把心事帶進來的是${nm(a, from).join("、")}：這裡的難處，根在那邊。`);
   if (gift.length) out.push(`把好處送進來的是${nm(a, gift).join("、")}：這裡缺力氣時，從那邊補。`);
-  out.push(`這裡的好處送到${pn(a.palaces[luTo(a, i)])}；心事一路走 ${arrow(a, t.path)}${t.loop.includes(i) ? `。${me}本身就是全盤的結之一` : ""}。`);
+  out.push(`這裡的好處送到${pn(a.palaces[luTo(a, i)])}；心事一路走 ${arrow(a, t.path)}${t.path.length > 1 ? "（前面是因，後面是果）" : ""}${t.loop.includes(i) ? `。${me}本身就是全盤的結之一` : ""}。`);
   if (o && o.hzFor) { // 一生裡什麼時候被叫醒
     const ds = a.palaces.map((p, x) => ({ x, r: p.decadal.range })).sort((x, y) => x.r[0] - y.r[0]).filter(z => z.r[0] <= Math.max(o.age + (o.age <= 22 ? 12 : 25), 0) && z.r[0] <= 85);
     const ev = ds.map(z => { const m = o.hzFor(o.birthYear + z.r[0], null).decadal.mutagen, w = []; if (z.x === i) w.push("整個人走到這一宮"); if (has(a, m[0]) === i) w.push("好處進到這裡"); if (has(a, m[3]) === i) w.push("心事結到這裡"); if (m12(has(a, m[3]) - i) === 6) w.push("心事在對面，沖到這裡"); return { r: z.r, w }; }).filter(e => e.w.length);
@@ -72,9 +72,14 @@ export function feel(a, i) {
   return `${own.length ? "" : "這裡沒有自己的主張，跟著對面走，"}${s.map(x => FEEL[x.name]).join("，又")}${dim ? "（使不太出來，容易偏到難的那一面）" : ""}${edge.length ? "；" + edge.join("、") : ""}`;
 }
 const FIELD = { 命宮: "自己這個人（怎麼看自己、要自己成為什麼樣子）", 兄弟宮: "手足和最近的同伴", 夫妻宮: "一對一的親密", 子女宮: "晚輩、帶人、自己做出來的東西", 財帛宮: "錢和手上握得住的東西", 疾厄宮: "身體、撐得住的勁、不說出口的情緒", 遷移宮: "外面的世界、陌生人怎麼看他", 僕役宮: "朋友和眾人", 官祿宮: "做事、做得好不好", 田宅宮: "家和根基", 福德宮: "一個人時的心、享受和安靜", 父母宮: "長輩、權威、規矩、別人的一句肯定" };
+const KNACK = { 紫微: "撐得起場面、別人會看他臉色行事", 天機: "看得出變化、點子快", 太陽: "肯給、帶得動人", 武曲: "做得到、說話算話", 天同: "讓人放鬆、合得來", 廉貞: "分得清是非、有手腕", 天府: "守得住、管得好", 太陰: "細心、慢慢存得起來", 貪狼: "什麼都學得會、討人喜歡", 巨門: "問得到關鍵、說得清楚", 天相: "擺得平、別人信得過", 天梁: "出事時靠得住", 七殺: "敢開頭、一個人也走得下去", 破軍: "敢拆敢換、走出新路" };
+const WANT = ["紫微", "太陽", "武曲", "廉貞", "貪狼", "七殺", "破軍", "天府"]; // 這些星坐命，人是被「要」推著走；其餘看忌落在哪裡
+export const drive = a => { const i = at(a, "命宮"), own = a.palaces[i].majorStars, s = (own.length ? own : a.palaces[m12(i + 6)].majorStars).map(x => x.name), ji = pn(a.palaces[natalHua(a).find(h => h.hua === "忌").idx]); return s.some(x => WANT.includes(x)) || !["命宮", "福德宮", "疾厄宮", "父母宮"].includes(ji) ? "要" : "怕"; };
+const knack = (a, i) => { const own = a.palaces[i].majorStars, s = own.length ? own : a.palaces[m12(i + 6)].majorStars; return s.map(x => KNACK[x.name]).join("，"); };
 export function seed(a) { // 根的材料：本性、甜、結，三樣合起來每張盤都不同
   const nat = natalHua(a), life = at(a, "命宮"), body = a.palaces.findIndex(p => p.isBodyPalace), lu = nat.find(h => h.hua === "祿").idx, ji = nat.find(h => h.hua === "忌").idx, f = i => FIELD[pn(a.palaces[i])], t = trail(a, ji).path, k = knots(a)[0].loop;
-  return `  本性：${feel(a, life)}。${body === life ? "年輕到老都是這個樣子。" : `後半生的心力放在${f(body)}。`}\n  嚐到甜頭的地方：${f(lu)}。\n  過不去的地方：${f(ji)}${t.length > 1 ? `，而且牽連到${f(t[t.length - 1])}` : "，而且自己繞在裡面走不出來"}。${k.includes(ji) ? "" : `\n  全盤的心事最後都歸到：${k.map(f).join("；")}。`}`;
+  const nat2 = natalHua(a), best = FOUR.map(([x, y, z, w]) => ({ w: w.split("：")[0], v: force(a, [x, y, z].map(n => at(a, n)), nat2).v })).sort((x, y) => y.v - x.v)[0].w;
+  return `  本事：${knack(a, life)}。最使得上力的地方是「${best}」。\n  本性：${feel(a, life)}。${body === life ? "年輕到老都是這個樣子。" : `後半生的心力放在${f(body)}。`}\n  嚐到甜頭的地方：${f(lu)}。\n  過不去的地方：${f(ji)}${t.length > 1 ? `，而且牽連到${f(t[t.length - 1])}` : "，而且自己繞在裡面走不出來"}。${k.includes(ji) ? "" : `\n  全盤的心事最後都歸到：${k.map(f).join("；")}。`}`;
 }
 const GIVE = { 祿: "一生的甜在這裡", 權: "他想在這裡作主", 科: "這裡有好名聲、有人解圍", 忌: "一生最放不下的在這裡" };
 export function palms(a) { // 十二宮，照四股氣分四次走

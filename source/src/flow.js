@@ -12,8 +12,8 @@ export async function findRoot(say, m, open, log = () => { }) {
   let best = "", low = 9;
   for (let n = 0; n < 3 && low; n++) {
     const no = best && best.match(new RegExp(VAGUE, "g")), more = no ? `\n\n你上次寫的是：\n${best}\n「${[...new Set(no)].join("、")}」還是放在誰身上都對。丟掉這幾個詞，換一個角度，說出他真的會做的事。` : "";
-    const x = fixAge(await say([...m, { role: "user", content: open.root + more }], { max: 200, temp: .6 + n * .1 }), open.chart), o = ["根", "代價", "命格"].map(k => row(x, k)).filter(Boolean).join("\n");
-    const bad = (3 - o.split("\n").filter(Boolean).length) * 3 + (o.match(new RegExp(VAGUE, "g")) || []).length + (STAR.test(o) ? 2 : 0) + (/因為.+所以/.test(o) ? 0 : 2);
+    const x = fixAge(await say([...m, { role: "user", content: open.root + more }], { max: 260, temp: .6 + n * .1 }), open.chart), o = ["根", "本事", "代價", "命格"].map(k => row(x, k)).filter(Boolean).join("\n");
+    const bad = (4 - o.split("\n").filter(Boolean).length) * 3 + (o.match(new RegExp(VAGUE, "g")) || []).length + (STAR.test(o) ? 2 : 0) + (/因為.+所以/.test(o) ? 0 : 2);
     log("找根", `${o}（${bad ? "還太空" : "可以"}）`); if (bad < low) { low = bad; best = o; }
   }
   return best;
@@ -38,6 +38,10 @@ export async function readChart(say, open, log = () => { }) {
     let o = table(keys, fix(await say([...m, u(ask)], { max: 1300, temp: .6, fresh: true })), seen);
     const no = keys.filter(k => !o[k]);
     if (no.length) { log("補", no.join("、")); o = table(no, fix(await say([...m, u(ask), me(list(keys, o)), u(`${no.join("、")}還沒看通。只寫這幾行，同樣的格式，從這個人的根重新想一件別面沒說過、看得見的事。不要星名，不要「轉化」這類抽象的詞。`)], { max: 700, temp: .7, fresh: true })), o, true); }
+    for (const k of keys.filter(k => !o[k])) { // 還是沒有就一行一行問，十二宮、每個大限都不可以空著
+      const x = fix(await say([...m, u(ask), me(list(keys, o) || "（想一想）"), u(`現在只寫「${k}」這一行，兩句話，說看得見的事，不要星名。`)], { max: 200, temp: .6, fresh: true })).split("\n").map(l => l.trim()).filter(Boolean).slice(0, 2).join("");
+      o[k] = (row(norm(x), k) || `${k}：${x}`).split(/(?<=。)/).filter(z => !STAR.test(z)).join("") || `${k}：`; log("單問", o[k]);
+    }
     log(what, list(keys, o)); return o;
   };
   const ages = spans(open.chart);
