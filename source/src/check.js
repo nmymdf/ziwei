@@ -15,6 +15,12 @@ export function fixAge(text, given) {
   return text.replace(/((?:今年|如今|現在|眼下|此刻)(?:你|您|他|她|這孩子)?(?:已經|正|剛好|也)?)([一二三四五六七八九十]{1,3}|\d{1,2})歲/g, (m, a, n) => a + (/\d/.test(n) ? age : cn(age)) + "歲").replace(/((?:你|您|他|她|這孩子)(?:如今|現在|今年)(?:已經|正)?)([一二三四五六七八九十]{1,3}|\d{1,2})歲/g, (m, a, n) => a + (/\d/.test(n) ? age : cn(age)) + "歲");
 }
 
+// 示範裡的那個人不是他：連著七個字一樣就是照抄
+import { WALKED, TIMED, VIEWED } from "./teach.js";
+const han = t => t.replace(/[^\u4e00-\u9fff]/g, ""), GRAM = new Set();
+[WALKED, TIMED, VIEWED].forEach(t => t.split(/[，。：；「」\n]/).map(han).forEach(x => { for (let i = 0; i + 7 <= x.length; i++) GRAM.add(x.slice(i, i + 7)); }));
+export const copied = s => { const x = han(s); for (let i = 0; i + 7 <= x.length; i++) if (GRAM.has(x.slice(i, i + 7))) return `「${x.slice(i, i + 7)}」是照抄示範裡另一個人的事，換成這個人自己的`; return ""; };
+
 // 從給 AI 的材料讀回事實：星坐哪一宮、各層的宮名怎麼對、現在走到哪裡
 function facts(given) {
   const where = {}, empty = new Set(), hua = new Set(), now = {};
@@ -83,7 +89,7 @@ export function wrong(text, given) {
   const f = facts(given), age = ageOf(given), kid = age <= 12, bad = [], seen = new Set();
   for (const s of sentences(text)) {
     const key = s.replace(/[^\u4e00-\u9fff]/g, "");
-    let why = star(s, f) || years(s, f) || (/[A-Za-z]{3,}/.test(s) ? "夾了英文，要改成中文" : "") || invent(s, kid) || fits(s, age);
+    let why = star(s, f) || years(s, f) || (/[A-Za-z]{3,}/.test(s) ? "夾了英文，要改成中文" : "") || copied(s) || invent(s, kid) || fits(s, age);
     if (!why && key.length > 8 && seen.has(key)) why = "和前面的句子重複";
     seen.add(key);
     if (why) bad.push({ s, why });

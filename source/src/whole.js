@@ -71,12 +71,17 @@ export function feel(a, i) {
   const dim = own.length && own.every(x => ["不", "陷"].includes(x.brightness)), lit = own.some(x => ["廟", "旺"].includes(x.brightness));
   return `${own.length ? "" : "這裡沒有自己的主張，跟著對面走，"}${s.map(x => FEEL[x.name]).join("，又")}${dim ? "（使不太出來，容易偏到難的那一面）" : lit ? "（使得出來）" : ""}${edge.length ? "；" + edge.join("、") : ""}${aid ? "；有人幫襯" : ""}`;
 }
+const FIELD = { 命宮: "自己這個人（怎麼看自己、要自己成為什麼樣子）", 兄弟宮: "手足和最近的同伴", 夫妻宮: "一對一的親密", 子女宮: "晚輩、帶人、自己做出來的東西", 財帛宮: "錢和手上握得住的東西", 疾厄宮: "身體、撐得住的勁、不說出口的情緒", 遷移宮: "外面的世界、陌生人怎麼看他", 僕役宮: "朋友和眾人", 官祿宮: "做事、做得好不好", 田宅宮: "家和根基", 福德宮: "一個人時的心、享受和安靜", 父母宮: "長輩、權威、規矩、別人的一句肯定" };
+export function seed(a) { // 根的材料：本性、甜、結，三樣合起來每張盤都不同
+  const nat = natalHua(a), life = at(a, "命宮"), body = a.palaces.findIndex(p => p.isBodyPalace), lu = nat.find(h => h.hua === "祿").idx, ji = nat.find(h => h.hua === "忌").idx, f = i => FIELD[pn(a.palaces[i])], t = trail(a, ji).path, k = knots(a)[0].loop;
+  return `  本性：${feel(a, life)}。${body === life ? "年輕到老都是這個樣子。" : `後半生的心力放在${f(body)}。`}\n  嚐到甜頭的地方：${f(lu)}。\n  過不去的地方：${f(ji)}${t.length > 1 ? `，而且牽連到${f(t[t.length - 1])}` : "，而且自己繞在裡面走不出來"}。${k.includes(ji) ? "" : `\n  全盤的心事最後都歸到：${k.map(f).join("；")}。`}`;
+}
 const GIVE = { 祿: "一生的甜在這裡", 權: "他想在這裡作主", 科: "這裡有好名聲、有人解圍", 忌: "一生最放不下的在這裡" };
-export function palms(a) { // 十二宮，照四股氣排
+export function palms(a) { // 十二宮，照四股氣分四次走
   const nat = natalHua(a), life = at(a, "命宮"), k = knots(a);
   return FOUR.map(([x, y, z, w]) => { const ids = [x, y, z].map(n => at(a, n)); return `〔${w}。${force(a, ids, nat).t}〕\n` + ids.map(i => {
     const from = a.palaces.map((p, j) => j).filter(j => j !== i && jiTo(a, j) === i), h = nat.filter(q => q.idx === i).map(q => GIVE[q.hua]), ji = jiTo(a, i);
-    return `  ${pn(a.palaces[i])}：質地是${feel(a, i)}。${h.length ? h.join("，") + "。" : ""}${from.length ? `${nm(a, from).join("、")}的心事落進這裡；` : ""}${ji === i ? "這裡的心事走不出去" : `這裡的心事走到${pn(a.palaces[ji])}`}；好處送到${pn(a.palaces[luTo(a, i)])}。${i !== life && k[0].loop.includes(i) ? "全盤的結在這裡。" : ""}`; }).join("\n"); }).join("\n");
+    return `  ${pn(a.palaces[i])}：質地是${feel(a, i)}。${h.length ? h.join("，") + "。" : ""}${from.length ? `${nm(a, from).join("、")}的心事落進這裡；` : ""}${ji === i ? "這裡的心事走不出去" : `這裡的心事走到${pn(a.palaces[ji])}`}；好處送到${pn(a.palaces[luTo(a, i)])}。${i !== life && k[0].loop.includes(i) ? "全盤的結在這裡。" : ""}`; }).join("\n"); });
 }
 export function seasons(a, o) { // 一生的大限，不寫星名
   const nat = natalHua(a), ji = nat.find(h => h.hua === "忌").idx, W = Object.fromEntries(FOUR.flatMap(([x, y, z, w]) => [x, y, z].map(n => [n, w.split("：")[0]])));

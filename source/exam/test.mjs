@@ -6,7 +6,7 @@ const mv = E.view(man, { kind: "monthly" }), g = M.chart + "\n\n" + mv.focus, wh
 await ok("命格在看盤筆記前面", () => { const c = M.chart; assert.ok(c.indexOf("【命格") > 0 && c.indexOf("【命格") < c.indexOf("【看盤筆記】")); });
 await ok("忌轉忌走對", () => assert.match(M.chart, /他自己的心事怎麼走：命宮 → 官祿宮/));
 await ok("窗口不再塞單星字典", () => { const f = E.view(man, { kind: "palace", palace: "田宅宮" }).focus; assert.doesNotMatch(f, /給出去才覺得活著|像一棵樹/); assert.match(f, /從整個人走到這一宮/); });
-for (const [s, bad] of [["太陽在兄弟宮。", 1], ["子女宮的太陽很亮。", 0], ["破軍在福德宮，心裡總想拆。", 0], ["破軍在田宅宮。", 1], ["貪狼照著命宮。", 0], ["貪狼照不到疾厄宮。", 0], ["天機化忌在兄弟宮。", 1], ["大限走到僕役宮。", 0], ["這十年走到田宅宮。", 1], ["今年走到命宮。", 0], ["上一個大限走到官祿宮。", 0], ["孫子跑過來抓你的手。", 1], ["若有孫子來，就陪他坐坐。", 0], ["摸摸口袋裡那張照片。", 1], ["你當年開店吃過虧。", 1], ["你跟兄弟姊妹話說到一半就停。", 0], ["52到61歲這十年。", 0], ["50到60歲這十年。", 1], ["This is 好。", 1]])
+for (const [s, bad] of [["太陽在兄弟宮。", 1], ["子女宮的太陽很亮。", 0], ["破軍在福德宮，心裡總想拆。", 0], ["破軍在田宅宮。", 1], ["貪狼照著命宮。", 0], ["貪狼照不到疾厄宮。", 0], ["天機化忌在兄弟宮。", 1], ["大限走到僕役宮。", 0], ["這十年走到田宅宮。", 1], ["今年走到命宮。", 0], ["上一個大限走到官祿宮。", 0], ["孫子跑過來抓你的手。", 1], ["若有孫子來，就陪他坐坐。", 0], ["摸摸口袋裡那張照片。", 1], ["你當年開店吃過虧。", 1], ["你跟兄弟姊妹話說到一半就停。", 0], ["52到61歲這十年。", 0], ["50到60歲這十年。", 1], ["This is 好。", 1], ["你陪小輩下棋也要贏，很有意思。", 1]])
   await ok(s, () => assert.equal(!!why(s), !!bad, `${s} → ${why(s) || "沒抓"}`));
 await ok("長輩用語", () => assert.ok(why("您身體雖有舊疾。", O.chart))); await ok("小孩用語", () => assert.ok(why("他將來婚姻不順。", kid.chart)));
 await ok("學生不談職場", () => assert.ok(why("你在職場上會很順。", girl.chart)));
@@ -16,11 +16,11 @@ await ok("問得很廣就只給整個人", () => assert.doesNotMatch(E.view(man,
 await ok("流程照次第，不通就整篇重寫", async () => {
   const asks = [], ages = [...M.chart.matchAll(/^ {2}(\d+–\d+歲)/gm)].map(m => m[1]); let judged = 0;
   const say = async m => { const q = m[m.length - 1].content; asks.push(q);
-    if (q.includes(M.read)) return "你把責任當成自己。\n命格：學著把肩上的東西分出去。"; if (q === M.walk) return E.PAL.slice(1).map(p => `${p}：照你這樣的人，在這裡會先扛再說。`).join("\n"); if (q.startsWith("還缺")) return "**命宮（起點）**：你習慣先站出來。";
+    if (q === M.root) return "根：因為怕倒下，所以總是先扛。\n代價：沒有人知道你累。\n命格：學會先開口。"; if (q.includes(M.read)) return "你把責任當成自己。\n根：因為怕倒下，所以總是先扛。\n命格：學著把肩上的東西分出去。"; if (M.walk.includes(q)) return E.PAL.slice(1).filter(p => q.includes(`\n  ${p}：`)).map(p => `${p}：照你這樣的人，在這裡會先扛再說。`).join("\n"); if (q.startsWith("還缺")) return "**命宮（起點）**：你習慣先站出來。";
     if (q === M.life) return ages.map(a => `${a}：你學會一件事。`).join("\n"); if (q === M.back) return "田宅宮：你回家才肯坐下來休息。"; if (q === M.judge) return judged++ ? "通" : "不通：只在解釋星"; return "你總是最後一個關燈。破軍在田宅宮。明天早點睡。"; };
   const r = await E.readChart(say, M); assert.match(r.heart, /命宮：你習慣先站出來/); assert.match(r.heart, /田宅宮：你回家才肯/); assert.equal((r.heart.match(/田宅宮：/g) || []).length, 1);
   const v = await E.writeView(say, r, M, mv); assert.equal(v.rewrites, 1); assert.equal(v.left, 0); assert.doesNotMatch(v.text, /破軍在田宅宮/); assert.ok(asks.some(q => q.includes("只在解釋星") && q.includes("整篇重寫")));
 });
-await ok("走進各宮的稿子沒有星名，十二宮齊全", () => { for (const k of ["walk", "life"]) assert.doesNotMatch(M[k], /紫微|天機|太陽|武曲|天同|廉貞|天府|太陰|貪狼|巨門|天相|天梁|七殺|破軍|文昌|擎羊|化忌/); E.PAL.forEach(p => assert.ok(M.walk.includes(`  ${p}：`))); });
+await ok("走進各宮的稿子沒有星名，十二宮齊全", () => { for (const k of ["walk", "life"]) assert.doesNotMatch([M[k]].flat().join(), /紫微|天機|太陽|武曲|天同|廉貞|天府|太陰|貪狼|巨門|天相|天梁|七殺|破軍|文昌|擎羊|化忌/); E.PAL.forEach(p => assert.equal(M.walk.filter(w => w.includes(`\n  ${p}：`)).length, 1)); });
 await ok("一百二十張盤、每個窗口都算得出來", () => { let c = 0; for (let i = 0; i < 120; i++) { const b = { date: `${1940 + (i * 7) % 82}-${1 + i % 12}-${1 + (i * 5) % 28}`, hour: i % 12, gender: i % 2 ? "男" : "女", when: "2026-12-30" }, o = E.open(b); assert.doesNotMatch(o.chart, /undefined|NaN/); for (const v of [{ kind: "palace", palace: E.PAL[i % 12] }, { kind: "decadal" }, { kind: "age" }, { kind: "yearly" }, { kind: "monthly" }, { kind: "daily" }, { kind: "ask", question: "我適合搬家嗎" }]) { assert.doesNotMatch(E.view(b, v).focus, /undefined|NaN/, b.date + v.kind); c++; } } assert.equal(c, 840); });
 console.log(`通過 ${n} 項`);
