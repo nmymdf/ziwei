@@ -72,6 +72,8 @@ async function whose(say, text, root) {
 function linked(heart, focus) {
   const m = focus.match(/【現在看的窗口】本命(\S+?宮)/), out = [], pals = m ? [m[1]] : [...focus.matchAll(/這個問題碰到(\S+?宮)/g)].map(x => x[1]);
   if (m) { const t = focus.match(/心事一路走 (\S+?宮) → (\S+?宮)/), f = focus.match(/把心事帶進來的是(\S+?宮)/); if (t) pals.push(t[2]); if (f) pals.push(f[1]); }
+  const place = focus.match(/這個窗口落在本命(\S+?宮)/), ji = focus.match(/掛心的地方，\S+?化忌到(\S+?宮)/); // 走到某一季：主場那一面、掛心那一面
+  if (place) pals.push(place[1]); if (ji) pals.push(ji[1]);
   [...new Set(pals)].slice(0, 3).forEach((p, i) => { const l = row(heart, p); if (l) out.push(m && i ? `相連的一面，${l}` : l); });
   if (!m) { const d = heart.match(new RegExp(`^${(focus.match(/現在是(\d+–\d+歲)/) || [])[1] || "無"}：.*$`, "m")); if (d) out.push(`現在這十年，${d[0]}`); }
   return out.length ? `你的心得裡，已經看見：\n${out.join("\n")}\n\n` : "";
@@ -84,7 +86,7 @@ export async function writeView(say, { base, heart }, open, view, log = () => { 
     const w = root ? await whose(say, text, root) : { ok: true }, bad = wrong(text, given);
     log("認人", `${w.ok ? "認得出是他" : "認成：" + w.got}${bad.length ? `（事實錯 ${bad.length} 句：${bad.map(b => b.why).join("；")}）` : ""}`);
     if (w.ok && bad.length < 4) break;
-    text = await draft(`\n\n你剛才寫過一篇，${w.ok ? "事實錯太多：" + bad.slice(0, 4).map(b => b.why).join("；") : `別人讀了，以為是在說另一個人（${w.got.replace(/。$/, "")}）。他不是那樣的人，他的根是「${root.replace(/。$/, "")}」`}。回到他的根，整篇重寫。`);
+    text = await draft(`\n\n你剛才寫過一篇，${w.ok ? "事實錯太多：" + bad.slice(0, 4).map(b => b.why).join("；") : `別人讀了，認不出是他。他的根是「${root.replace(/。$/, "")}」`}。回到他的根，整篇重寫。`);
   }
   for (const b of wrong(text, given)) text = await mend(say, text, b, given, log);
   for (const b of wrong(text, given)) { log("拿掉", b.why + "\n  " + b.s); text = drop(text, b.s); }
