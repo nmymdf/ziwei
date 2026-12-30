@@ -130,11 +130,13 @@ export async function writeView(say, { base, heart, said = [] }, open, view, log
     sheet = list(view.keys, o); log("草稿", sheet);
   }
   const who = heart.split("【他走進十二宮】")[0].split(/\n(?=根：)/), lines = who[1] ? who[1].split("\n").filter(l => /^(根|本事|代價|命格)：/.test(l)).join("\n") : "";
-  const mouth = more => [{ role: "system", content: TELL }, { role: "user", content: `【這個人】\n${lines}\n\n${(view.focus.match(/【他開口問】[^\n]*/) || [""])[0]}\n【你的草稿】\n${sheet}\n\n${view.tell}${more}` }];
+  // 順的那幾宮，帶著他的本事去說；把「根」和「代價」放在前面，它就又寫成受苦
+  const easy = (view.tests || {}).side === "順多", me = easy ? lines.split("\n").filter(l => /^本事/.test(l)).join("\n") : lines, tilt = easy ? "\n這件事他是順的多：三分之二的篇幅說他的福氣和本事，怎麼來的、享得到什麼；難處只在最後帶一句。" : "";
+  const mouth = more => [{ role: "system", content: TELL }, { role: "user", content: `【這個人】\n${me}\n\n${(view.focus.match(/【他開口問】[^\n]*/) || [""])[0]}\n【你的草稿】\n${sheet}\n\n${view.tell}${tilt}${more}` }];
   const draft = more => say(sheet ? mouth(more) : [...base, { role: "user", content: q + more }], { max: 1900, temp: .6, fresh: 2 }).then(t => fixAge(t, given));
   let text = await draft(""), tries = 0, best = null;
   for (; ; tries++) {
-    const w = root ? await whose(say, text, root) : { ok: true }, bad = wrong(text, given), no = [...await against(say, text, view, past.slice(-9)), ...stale(text, heart + (view.focus || ""))], score = (w.ok ? 0 : .7) + no.length + bad.length / 2;
+    const w = root && !easy ? await whose(say, text, root) : { ok: true }, bad = wrong(text, given), no = [...await against(say, text, view, past.slice(-9)), ...stale(text, heart + (view.focus || ""))], score = (w.ok ? 0 : .7) + no.length + bad.length / 2;
     log("對照", `${w.ok ? "認得出是他" : "認成：" + w.got}${no.length ? `；不合 ${no.length} 條：${no.join("；")}` : "；和盤、和前面說的都合"}${bad.length ? `（事實錯 ${bad.length} 句：${bad.map(b => b.why).join("；")}）` : ""}`);
     if (!best || score < best.score) best = { text, score, no };
     if ((w.ok || tries) && !no.length && bad.length < 4 || tries > 1) break; // 認不出來只重寫一次：順的那幾宮，本來就不是他受苦的樣子
