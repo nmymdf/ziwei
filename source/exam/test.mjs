@@ -31,5 +31,6 @@ await ok("因果說反、和先前相反，都要重寫", async () => {
 });
 await ok("同一個說法貼在三宮以上抓得到", () => assert.deepEqual(E.worn({ 命宮: "把苦往肚裡吞", 財帛宮: "又把苦往肚裡吞", 官祿宮: "只好把苦往肚裡吞" }).map(x => x[0]), ["官祿宮"]));
 await ok("不替他編病痛和子女", () => { assert.ok(why("你的腰會痛。")); assert.ok(why("晚輩個個有成。")); });
+await ok("盤上看不出來的，題目要它老實說", () => { const v = E.view(man, { kind: "ask", question: "我買的彩券會不會中" }); assert.ok(v.tests.blind); assert.match(v.tell, /看不出來/); assert.ok(!E.view(man, { kind: "ask", question: "朋友找我合夥" }).tests.blind); });
 await ok("一百二十張盤、每個窗口都算得出來", () => { let c = 0; for (let i = 0; i < 120; i++) { const b = { date: `${1940 + (i * 7) % 82}-${1 + i % 12}-${1 + (i * 5) % 28}`, hour: i % 12, gender: i % 2 ? "男" : "女", when: "2026-12-30" }, o = E.open(b); assert.doesNotMatch(o.chart, /undefined|NaN/); for (const v of [{ kind: "palace", palace: E.PAL[i % 12] }, { kind: "decadal" }, { kind: "age" }, { kind: "yearly" }, { kind: "monthly" }, { kind: "daily" }, { kind: "ask", question: "我適合搬家嗎" }]) { assert.doesNotMatch(E.view(b, v).focus, /undefined|NaN/, b.date + v.kind); c++; } } assert.equal(c, 840); });
 console.log(`通過 ${n} 項`);

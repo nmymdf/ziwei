@@ -44,11 +44,14 @@ const ladder = (a, hz, kind, palace) => { // 由大到小走一遍
 };
 // 「得什麼付什麼」和「誰影響誰」：程式先列好，寫完照這份逐條問
 const cards = (a, i, age) => { const c = causes(a, i); return `得什麼、付什麼（${pn(a.palaces[i])}，一生都是這樣）：${verdict(a, i)}。\n這一面的實事，至少說到三樣，每樣都給明白的判斷：${real(pn(a.palaces[i]), age)}${c.length ? `\n誰影響誰（前面是因，後面是果）：${c.map(([x, y]) => `「${x}」影響「${y}」`).join("；")}。` : ""}`; };
+// 盤上看不出來的：分數、號碼、中不中、活多久、哪一天
+export const BLIND = /幾分|第幾名|彩券|樂透|中獎|號碼|明牌|活到|活多久|壽命|什麼時候(會)?死|哪一天|幾月幾|幾號/;
 export function tests(a, o) { // 寫完要對的事實
   const idx = n => a.palaces.findIndex(p => pn(p) === n), ji = k => has(a, o.hz[k].mutagen[3]), s = i => SIDE[pn(a.palaces[i])];
   const nat = natalHua(a), T0 = { natal: nat.map(h => h.star + "化" + h.hua) };
   if (o.age <= 12) return T0;
   if (o.kind === "palace") { const i = idx(o.palace); return { ...T0, side: scale(a, i).v, causes: causes(a, i) }; }
+  const blind = o.kind === "ask" && BLIND.test(o.question); if (blind) return { ...T0, blind };
   if (o.kind === "ask") { const h = hits(o)[0]; return h ? { ...T0, causes: causes(a, idx(h)).filter(c => c.includes(SIDE[h])) } : T0; }
   const k = o.kind, me = k === "age" ? has(a, o.hz.age.mutagen[3]) : ji(k), others = [nat.find(h => h.hua === "忌").idx, ...["decadal", "yearly"].filter(x => x !== k).map(ji)].filter(x => x !== me);
   return { ...T0, fresh: { when: T[k], right: s(me), other: [...new Set(others.map(s))] } };

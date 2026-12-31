@@ -106,6 +106,7 @@ export async function against(say, text, view, said) {
   if (t.side === "順多" || t.side === "難多") { const n = await ask(PICK.side); if (n === (t.side === "順多" ? 2 : 1)) out.push(t.side === "順多" ? "這一面他是順的多，你卻寫成在受苦，要把他的福氣和本事說出來" : "這一面他是難的多，你卻說得太順，要照實說難在哪裡"); }
   if (t.fresh) { const { when, right, other } = t.fresh, l = [right, ...other].sort(), n = await ask(`這篇話說，${when}才來的心事，主要落在哪一面？\n${[...l, "沒有說"].map((x, k) => `${k + 1}. ${x}`).join("\n")}`); if (l[n - 1] && l[n - 1] !== right) out.push(`層次混了：${when}才來的心事在「${right}」，不在「${l[n - 1]}」（那是別的時候就有的）`); }
   if (t.natal) for (const s of text.match(/[^。！？\n]+/g) || []) if (/生來|天生|與生俱來/.test(s)) for (const h of s.match(new RegExp(`(?:${STAR.source.split("|化")[0]})化[祿權科忌]`, "g")) || []) if (!t.natal.includes(h)) out.push(`層次混了：${h}不是生來就有的`);
+  if (t.blind && !/看不出|看不到|說不準|沒辦法告訴/.test(text.slice(0, 90))) out.push("第一句沒有老實說「這個盤上看不出來」");
   for (const x of said) if (await ask(PICK.clash(x)) === 2) out.push(`和你先前對他說過的「${x}」相反，要說得合起來`);
   return out;
 }
@@ -129,8 +130,8 @@ export async function writeView(say, { base, heart, said = [] }, open, view, log
     const read = t => { // 它有時不寫格子的名字，只照順序一行一行寫：行數對得上就照順序收
       const o = table(view.keys, t, {}, true), ls = t.split("\n").map(l => l.trim()).filter(Boolean); if (Object.keys(o).length > 2 || ls.length !== view.keys.length) { if (ls.length > 4) loose = ls.join("\n"); return o; }
       return Object.fromEntries(view.keys.map((k, i) => [k, `${k}：${ls[i].replace(/^[^：]{1,6}：/, "")}`])); }; let o = {};
-    for (let t = 0; t < 3 && !loose && Object.keys(o).length < view.keys.length - 1; t++) o = { ...read(fixAge(await say(m, { max: 900, temp: .6 + t * .1, fresh: 2 }), given)), ...o };
-    sheet = list(view.keys, o); if (Object.keys(o).length < 5 && loose) sheet = loose; // 格名沒寫、行數也不齊，內容還是可以用
+    for (let t = 0; t < 3 && !loose && Object.keys(o).length < Math.max(view.keys.length - 1, 3); t++) o = { ...read(fixAge(await say(m, { max: 900, temp: .6 + t * .1, fresh: 2 }), given)), ...o };
+    sheet = list(view.keys, o); if (Object.keys(o).length < Math.min(5, view.keys.length) && loose) sheet = loose; // 格名沒寫、行數也不齊，內容還是可以用
     log("草稿", sheet);
   }
   const who = heart.split("【他走進十二宮】")[0].split(/\n(?=根：)/), lines = who[1] ? who[1].split("\n").filter(l => /^(根|本事|代價|命格)：/.test(l)).join("\n") : "";

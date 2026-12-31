@@ -29,5 +29,5 @@ globalThis.zwView = js => {
   const label = { decadal: `${d[0]}–${d[1]} 歲`, age: `${c.now} 年`, yearly: `${c.now} 年`, monthly: `農曆${c.hz.lunarDate.replace(/^.{4}年?/, "").replace(/月.*/, "月")}`, daily: o.when }[o.kind] || "";
   const t = tests(c.a, { kind: o.kind, palace: o.palace, question: o.question, hz: c.hz, age: c.age });
   const nowIs = o.kind === "palace" || c.age <= 12 ? "" : `他現在是${d[0]}–${d[1]}歲這個大限。\n`;
-  return JSON.stringify({ focus: nowIs + focus(c.a, { kind: o.kind, palace: o.palace, question: o.question, hz: c.hz, age: c.age, birthYear: c.by, hzFor: c.hzFor, label }), ask: viewFor(o.kind, c.age, o.gender, o.palace), ...(c.age > 12 ? { sheet: sheetFor(o.kind, t.side), keys: sheetKeys(o.kind), tell: tellFor(o.kind, c.age, o.gender) } : {}), tests: t });
+  return JSON.stringify({ focus: nowIs + focus(c.a, { kind: o.kind, palace: o.palace, question: o.question, hz: c.hz, age: c.age, birthYear: c.by, hzFor: c.hzFor, label }), ask: viewFor(o.kind, c.age, o.gender, o.palace), ...(c.age > 12 ? { sheet: sheetFor(o.kind, t.blind ? "看不出來" : t.side), keys: sheetKeys(o.kind, t.blind && "看不出來"), tell: (t.blind ? "他問的這件事盤上看不出來。第一句就直接、老實地說「這個盤上看不出來」，不要繞、不要猜數字、不說會或不會、也不說「其實你心裡知道」。接著才說看得出來的部分。\n" : "") + tellFor(o.kind, c.age, o.gender).replace(/約 \d+ 字/, m => t.blind ? "約 300 字" : m) } : {}), tests: t });
 };
