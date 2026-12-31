@@ -103,7 +103,8 @@ export function scale(a, i) { // {got, paid, v: 順多|難多|一半一半|平�
   const got = uniq([...nat.filter(h => h.hua !== "忌").map(h => GIVE[h.hua]), ...(up || !down && p.majorStars.length ? [knack(a, i)] : []), ...all.filter(n => HELP[n]).map(n => HELP[n]), ...(sun ? [`對面${op}是一生的甜，照得到這裡`] : []), ...(gift.length ? [`${nm(a, gift).join("、")}會把好處送過來`] : [])]);
   const paid = uniq([...nat.filter(h => h.hua === "忌").map(h => GIVE[h.hua]), ...(down ? [`有「${knack(a, i)}」的底子，卻常使不出來`] : []), ...(p.majorStars.length ? [] : ["自己拿不定主意，容易跟著對面走"]), ...all.filter(n => COST[n]).map(n => COST[n]), ...(cloud ? [`對面${op}是一生最放不下的，會沖到這裡`] : []), ...(load.length ? [`${nm(a, load).join("、")}的心事會壓到這裡`] : [])]);
   const g = nat.reduce((x, h) => x + ({ 祿: 2, 權: 1, 科: 1 }[h.hua] || 0), 0) + (up ? 1 : 0) + Math.min(2, all.filter(n => HELP[n]).length) + (gift.length > 1 ? 1 : 0) + (sun ? 1 : 0), b = (nat.some(h => h.hua === "忌") ? 2 : 0) + (down ? 1 : 0) + all.filter(n => COST[n]).length + (load.length > 1 ? 1 : 0) + (cloud ? 1 : 0);
-  return { got, paid, n: g - b, v: g + b < 2 ? "平淡" : g - b >= 2 ? "順多" : b - g >= 1 ? "難多" : "一半一半" };
+  const knot = nat.some(h => h.hua === "忌"); // 一生最放不下的地方，助力再多也只算一半一半
+  return { got, paid, n: g - b, v: g + b < 2 ? "平淡" : g - b >= 2 ? knot ? "一半一半" : "順多" : b - g >= 1 ? "難多" : "一半一半" };
 }
 const HOWSAY = { 順多: "先說他的福氣和本事，難處帶一句就好", 難多: "照實說難在哪裡，再說他憑什麼撐得過", 一半一半: "得和付都說，說清楚什麼時候是哪一面", 平淡: "平平常常，不搶戲，不要硬說成大福或大苦" };
 export const verdict = (a, i) => { const s = scale(a, i); return `${s.v}（${HOWSAY[s.v]}）。得：${s.got.join("；") || "沒有特別的助力，也沒有人來爭"}。付：${s.paid.join("；") || "沒有特別的難處"}`; };

@@ -136,7 +136,7 @@ export async function against(say, text, view, said) {
   if (t.fresh) { const { when, right, other } = t.fresh, l = [right, ...other].sort(), n = await ask(`這篇話說，${when}才來的心事，主要落在哪一面？\n${[...l, "沒有說"].map((x, k) => `${k + 1}. ${x}`).join("\n")}`); if (l[n - 1] && l[n - 1] !== right) out.push(`層次混了：${when}才來的心事在「${right}」，不在「${l[n - 1]}」（那是別的時候就有的）`); }
   if (t.natal) for (const s of text.match(/[^。！？\n]+/g) || []) if (/生來|天生|與生俱來/.test(s)) for (const h of s.match(new RegExp(`(?:${STAR.source.split("|化")[0]})化[祿權科忌]`, "g")) || []) if (!t.natal.includes(h)) out.push(`層次混了：${h}不是生來就有的`);
   if (t.blind && !/看不出|看不到|說不準|沒辦法告訴/.test(text.slice(0, 90))) out.push("第一句沒有老實說「這個盤上看不出來」");
-  if (view.keys && view.keys.includes("結論") && await ask(PICK.way) === 2) out.push("結論和做法打架：做法要照結論走，同一個方向");
+  if (view.keys && view.keys.includes("結論") && t.yes && await ask(PICK.way) === 2) out.push("結論和做法打架：做法要照結論走，同一個方向");
   for (const x of said) if (await ask(PICK.clash(x)) === 2) out.push(`和你先前勸他的「${x}」相反，要說得合起來`);
   return out;
 }

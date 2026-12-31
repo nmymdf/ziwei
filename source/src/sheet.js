@@ -1,6 +1,6 @@
 // 草稿的格子由這張盤長出來：方向（誰拖累誰）、層次（一生、這十年、今年）、順多難多，程式先寫死，AI 只填「會看到什麼事」。
 // 第 9 輪讓 AI 自己寫牽動，方向會倒、別宮的話會跑進來，所以不再讓它決定方向。
-import { m12, pn, has } from "./brief.js"; import { natalHua } from "./analyze.js";
+import { m12, pn, has } from "./brief.js"; import { YESNO } from "./focus.js"; import { natalHua } from "./analyze.js";
 import { jiTo, luTo, at, scale, real, feel, SIDE } from "./whole.js";
 const s = (a, i) => `「${SIDE[pn(a.palaces[i])]}」`, SELF = "他這樣的人";
 const from = (a, i, f) => a.palaces.map((p, j) => j).filter(j => j !== i && f(a, j) === i);
@@ -29,7 +29,6 @@ export function keyOf(a, h, hz) {
   const strong = f.some(x => Math.abs(x[0]) >= 1.5), bad = [...f].sort((x, y) => x[0] - y[0])[0], worst = bad && bad[0] < 0 ? (bad[1].match(/「[^」]+」/) || [""])[0] : s(a, h[h.length - 1]);
   return { facts: f.sort((x, y) => Math.abs(y[0]) - Math.abs(x[0])).slice(0, 3).map(x => x[1]), lean: n0 >= 2 && !mix ? "可以去做" : n0 <= -2 && !mix ? "先不要，現在守著比動好" : strong ? `可以，但是有條件，條件要訂在${worst}這一面` : "不急著動，盤上沒有非動不可的理由，先把眼前這一處理好再看" };
 }
-const YESNO = /該不該|要不要|可不可以|可以嗎|能不能|適不適合|適合嗎|好不好|好嗎|是不是該/;
 export function rows(a, o, hits, blind) { // → [[格名, 要填什麼]]
   if (blind) return [["回答", "老實說這件事盤上看不出來，不猜數字，也不說會或不會"], ["心事", `${SELF}，為什麼會在意這件事`], ["看得出來的", "在這件事旁邊，他做得好的是哪一樣、會吃虧的是哪一樣"], ["做法", "他自己使得上力的一件事，和他問的事直接有關，說得出第一步"]];
   const out = [];

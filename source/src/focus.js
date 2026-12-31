@@ -44,6 +44,7 @@ const ladder = (a, hz, kind, palace) => { // 由大到小走一遍
 };
 // 「得什麼付什麼」和「誰影響誰」：程式先列好，寫完照這份逐條問
 const cards = (a, i, age) => { const c = causes(a, i); return `得什麼、付什麼（${pn(a.palaces[i])}，一生都是這樣）：${verdict(a, i)}。\n這一面的實事，至少說到三樣，每樣都給明白的判斷：${real(pn(a.palaces[i]), age)}${c.length ? `\n誰影響誰（前面是因，後面是果）：${c.map(([x, y]) => `「${x}」影響「${y}」`).join("；")}。` : ""}`; };
+export const YESNO = /該不該|要不要|可不可以|可以嗎|能不能|適不適合|適合|好不好|好嗎|是不是該/;
 // 盤上看不出來的：分數、號碼、中不中、活多久、哪一天
 export const BLIND = /幾分|第幾名|彩券|樂透|中獎|號碼|明牌|活到|活多久|壽命|什麼時候(會)?死|哪一天|幾月幾|幾號/;
 // 好處的方向：送好處的不可以說成在耗他。同時也壓心事的那一對不問，怎麼說都有道理
@@ -55,7 +56,7 @@ export function tests(a, o) { // 寫完要對的事實
   if (o.age <= 12) return T0;
   if (o.kind === "palace") { const i = idx(o.palace); return { ...T0, side: scale(a, i).v, look: [o.palace], causes: causes(a, i), helps: helps(a, i), nature: nature(a, i) }; }
   const blind = o.kind === "ask" && BLIND.test(o.question); if (blind) return { ...T0, blind, look: hits(o, a) };
-  if (o.kind === "ask") { const h = hits(o, a)[0]; return h ? { ...T0, nature: nature(a, idx(h)), look: hits(o, a), causes: causes(a, idx(h)).filter(c => c.includes(SIDE[h])) } : T0; }
+  if (o.kind === "ask") { const h = hits(o, a)[0]; return h ? { ...T0, yes: YESNO.test(o.question), nature: nature(a, idx(h)), look: hits(o, a), causes: causes(a, idx(h)).filter(c => c.includes(SIDE[h])) } : T0; }
   const k = o.kind, me = k === "age" ? has(a, o.hz.age.mutagen[3]) : ji(k), others = [nat.find(h => h.hua === "忌").idx, ...["decadal", "yearly"].filter(x => x !== k).map(ji)].filter(x => x !== me);
   const lu = o.hz[k].mutagen[0], l = has(a, lu), i = k === "age" ? o.hz.age.index : o.hz[k].palaceNames.indexOf("命宮");
   return { ...T0, nature: nature(a, i), causes: causes(a, me).filter(c => c[0] === s(me)).slice(0, 1), glad: { when: T[k], right: s(l), other: [...new Set([nat.find(h => h.hua === "祿").idx, ...["decadal", "yearly"].filter(x => x !== k).map(x => has(a, o.hz[x].mutagen[0]))].filter(x => x !== l).map(s))] }, fresh: { when: T[k], right: s(me), other: [...new Set(others.map(s))] } };
