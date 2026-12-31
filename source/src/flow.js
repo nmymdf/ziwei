@@ -171,7 +171,7 @@ export async function writeView(say, { base, heart, said = [] }, open, view, log
     const score = (w.ok ? 0 : .7) + no.length + bad.length / 2 + (babble(text) ? 5 : 0);
     log("對照", `${w.ok ? "認得出是他" : "認成：" + w.got}${no.length ? `；不合 ${no.length} 條：${no.join("；")}` : "；和盤、和前面說的都合"}${bad.length ? `（事實錯 ${bad.length} 句：${bad.map(b => b.why).join("；")}）` : ""}`);
     if (!best || score < best.score) best = { text, score, no };
-    if ((w.ok || tries) && !no.length && bad.length < 4 || tries > 1) break; // 認不出來只重寫一次：順的那幾宮，本來就不是他受苦的樣子
+    if (!no.length && bad.length < 4 || tries > 1) break; // 認不認得出只記下來，不單為這個重寫：順的那幾宮，本來就不是他受苦的樣子
     text = await draft(`\n\n你剛才寫過一篇，要整篇重寫，因為：\n${[...(w.ok ? [] : [`別人讀了，認不出是他。照草稿把他怎麼想、怎麼做說得更具體，但不要貼「${root.replace(/。$/, "")}」這句原話`]), ...no, ...bad.slice(0, 4).map(b => b.why)].map(x => "・" + x).join("\n")}`);
   }
   text = best.text;
