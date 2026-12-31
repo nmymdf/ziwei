@@ -1,6 +1,6 @@
 // 老師傅的次第：看懂整個人 → 帶著他走進十二宮 → 走過一生 → 才回答窗口 → 遮掉名字認人 → 認不出來就整篇重寫。
 // say(messages, {max, temp}) 由外面給（考試程式或電腦版），這裡不管用哪個引擎。
-import { wrong, fixAge, drop, PAL, ageOf, sentences } from "./check.js"; import { DECOY, WHOSE, GIST, PICK, TELL, CLASH } from "./mind.js";
+import { SIDE } from "./whole.js"; import { wrong, fixAge, drop, PAL, ageOf, sentences } from "./check.js"; import { DECOY, WHOSE, GIST, PICK, TELL, CLASH } from "./mind.js";
 
 const STAR = /紫微|天機|太陽|武曲|天同|廉貞|天府|太陰|貪狼|巨門|天相|天梁|七殺|破軍|文昌|文曲|左輔|右弼|祿存|擎羊|陀羅|火星|鈴星|地空|地劫|天魁|天鉞|天馬|化[祿權科忌]/;
 const row = (t, head) => t.split("\n").map(l => l.replace(/^[\s*・\-#]+/, "").replace(/\*\*/g, "").trim()).filter(l => l.startsWith(head)).map(l => head + "：" + l.slice(head.length).replace(/^\s*(（[^）]*）|【[^】]*】)*\s*[：:]?\s*/, ""))[0];
@@ -130,7 +130,7 @@ export async function against(say, text, view, said) {
   for (const [x, y] of t.causes || []) if (await ask(PICK.cause(x, y)) === 2) out.push(`因果說反了：在他身上，是「${x}」那邊先不順，才拖累到「${y}」（用生活的話說，不要照念）`);
   if (t.side === "順多" || t.side === "難多") { const n = await ask(PICK.side); if (n === (t.side === "順多" ? 2 : 1)) out.push(t.side === "順多" ? "這一面他是順的多，你卻寫成在受苦，要把他的福氣和本事說出來" : "這一面他是難的多，你卻說得太順，要照實說難在哪裡"); }
   for (const [x, y] of t.helps || []) if (await ask(PICK.help(x, y)) === 2) out.push(`好處說成壞處了：「${x}」是在幫「${y}」，不是在耗它（用生活的話說，不要照念）`);
-  if (t.nature && /天生|生來|你這個人|本性|骨子裡/.test(text) && await ask(PICK.nature(...t.nature)) === 2) out.push(`把到了這裡才有的樣子說成他的本性了。他的本性是「${t.nature[0]}」；「${t.nature[1]}」是到了這裡才這樣，要說清楚為什麼`);
+  if (t.nature && /天生|生來|你這個人|本性|骨子裡/.test(text) && await ask(PICK.nature(...t.nature)) === 2) out.push(`把到了這裡才有的樣子說成他的本性了。他的本性是「${t.nature[0]}」；「${t.nature[1]}」是他碰到這件事才變的樣子，不要說成「天生」「生來」`);
   if (t.glad) { const { when, right, other } = t.glad, l = [right, ...other].sort(), n = await ask(`這篇話說，${when}才來的好處，主要落在哪一面？\n${[...l, "沒有說"].map((x, k) => `${k + 1}. ${x}`).join("\n")}`); if (l[n - 1] !== right) out.push(l[n - 1] ? `層次混了：${when}才來的好處在「${right}」，不在「${l[n - 1]}」` : `漏了：${when}才來的好處在「${right}」，要說到`); }
   if (/過去勸|先前勸|以前勸|草稿|本子/.test(text)) out.push("把自己的筆記說出口了，只說他的事");
   if (t.fresh) { const { when, right, other } = t.fresh, l = [right, ...other].sort(), n = await ask(`這篇話說，${when}才來的心事，主要落在哪一面？\n${[...l, "沒有說"].map((x, k) => `${k + 1}. ${x}`).join("\n")}`); if (l[n - 1] && l[n - 1] !== right) out.push(`層次混了：${when}才來的心事在「${right}」，不在「${l[n - 1]}」（那是別的時候就有的）`); }
@@ -177,7 +177,7 @@ export async function writeView(say, { base, heart, said = [] }, open, view, log
   const soul = ["根", "本事", "代價", "命格"].map(k => row(heart, k)).filter(Boolean).join("\n");
   let sheet = "";
   if (view.sheet && open.walk.length) {
-    const m = [...base, { role: "user", content: q.slice(0, q.length - view.ask.length) + view.sheet }], tidy = l => l.replace(/^([^：]{1,6}：)[（(]?/, "$1").replace(/[）)]$/, ""); let o = {}, why = "";
+    const m = [...base, { role: "user", content: q.slice(0, q.length - view.ask.length) + view.sheet }], tidy = l => l.replace(/^([^：]{1,6}：)[（(]?/, "$1").replace(/[）)]$/, "").replace(new RegExp(PAL.join("|"), "g"), n => n === "命宮" ? "自己" : SIDE[n]); let o = {}, why = "";
     const read = t => { // 它有時不寫格子的名字，只照順序一行一行寫：行數對得上就照順序收
       const g = table(view.keys, t, {}, true), ls = t.split("\n").map(l => l.trim()).filter(Boolean); if (Object.keys(g).length > 2 || ls.length !== view.keys.length) return g;
       return Object.fromEntries(view.keys.map((k, i) => [k, `${k}：${ls[i].replace(/^[^：]{1,6}：/, "")}`])); };

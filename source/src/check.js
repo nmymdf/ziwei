@@ -79,8 +79,8 @@ const THING = /照片|相片|相簿|全家福|日記本|傳家|遺物|貓|小狗
 const HURT = /舊疾|舊傷|老毛病|宿疾|開過刀|動過刀|(?:腰|背|膝蓋|胃|頭|關節|肩膀)[^，。]{0,4}(?:痛|疼)/;
 const PROUD = /(?:孩子|子女|晚輩|兒孫)[^，。]{0,8}(?:有成|爭氣|孝順|成材)/;
 const PAST = /(曾經?|當年|那年|年輕時|前幾年|早年)[^。！？]{0,14}(開店|搬家|離職|辭職|失業|創業|生意失敗|生病|住院|開刀|離婚|失戀|分手|破產|帶孩子|打理家務|被騙|喪)/;
-function invent(s, kid) {
-  const t = s.replace(/兄弟姊妹|兄弟姐妹/g, "");
+function invent(s, kid, asked) { // 他自己問到的人，就不算編的
+  const own = asked.match(new RegExp(KIN.source, "g")) || [], t = own.reduce((x, w) => x.split(w).join(""), s.replace(/兄弟姊妹|兄弟姐妹/g, ""));
   if (KIN.test(t) && !IF.test(t)) return `我們不知道有沒有「${t.match(KIN)[0]}」，要改成「若有」的說法，或改成不提家人`;
   if (THING.test(t) && !IF.test(t)) return `「${t.match(THING)[0]}」是編出來的，盤上看不到，換成誰都有的日常動作`;
   if (PROUD.test(t) && !IF.test(t)) return `我們不知道有沒有「${t.match(PROUD)[0]}」，改成「若有」的說法`;
@@ -92,10 +92,10 @@ function invent(s, kid) {
 const AGEBAD = [[12, /虧欠|劫難|命苦|孤獨|離婚|婚姻|戀愛|賺錢|財運|投資|事業|職場|業績|升遷/, "這是說給父母聽的小孩的事"], [22, /職場|下班|加班|升遷|業績|賺大錢|積蓄|家底|置產|買房|裝修|裝潢|房貸|結婚|退休/, "他還在念書、認識自己的年紀"], [65, null], [200, /職場|下班|加班|升遷|創業|業績|衝刺|老闆|打拚|舊疾|舊傷|隱痛|病痛|暮色|殘年|清算|晚景|風燭|大拆|所剩|時日/, "對長輩要說得溫暖明亮，也不談拚事業"]];
 function fits(s, age) { const [, re, w] = AGEBAD.find(x => age <= x[0]), m = re && s.match(re); return m ? `${w}，不可以出現「${m[0]}」，換個說法` : ""; }
 export function wrong(text, given) {
-  const f = facts(given), age = ageOf(given), kid = age <= 12, bad = [], seen = new Set();
+  const asked = (given.match(/【他開口問】「([^」]*)」/) || ["", ""])[1], f = facts(given), age = ageOf(given), kid = age <= 12, bad = [], seen = new Set();
   for (const s of sentences(text)) {
     const key = s.replace(/[^\u4e00-\u9fff]/g, "");
-    let why = star(s, f) || years(s, f) || (/[A-Za-z]{3,}/.test(s) ? "夾了英文，要改成中文" : "") || invent(s, kid) || fits(s, age);
+    let why = star(s, f) || years(s, f) || (/[A-Za-z]{3,}/.test(s) ? "夾了英文，要改成中文" : "") || invent(s, kid, asked) || fits(s, age);
     if (!why && key.length > 8 && seen.has(key)) why = "和前面的句子重複";
     seen.add(key);
     if (why) bad.push({ s, why });
