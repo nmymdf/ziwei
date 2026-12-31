@@ -184,11 +184,16 @@ export async function writeView(say, { base, heart, said = [] }, open, view, log
     for (let t = 0; t < 3; t++) {
       const no = view.keys.filter(k => !o[k]);
       o = { ...o, ...read(fixAge(await say([...m, ...(t ? [{ role: "assistant", content: list(view.keys, o) || "（想一想）" }, { role: "user", content: `${why}只寫這幾行，每行用格子的名字開頭：\n${no.map(k => (view.sheet.match(new RegExp(`^${k}：.*$`, "m")) || [k])[0]).join("\n")}` }] : [])], { max: 1200, temp: .6 + t * .1, fresh: true }), given)) };
-      for (const [k, v] of Object.entries(o)) if (babble(v)) delete o[k]; // 第 9 輪的亂碼就是從草稿開始亂的，文章只是照著唸
+      for (const [k, v] of Object.entries(o)) if (babble(v) || v.length < k.length + 10) delete o[k]; // 第 9 輪的亂碼就是從草稿開始亂的，文章只是照著唸
       const bad = Object.entries(o).filter(([, v]) => pasted(v, soul).length); why = bad.length ? `「${pasted(bad.map(x => x[1]).join("。"), soul).slice(0, 5).join("」「")}」是在貼命格，不是在推。換成他在這件事上真的會做的事。` : "";
       if (t < 2) for (const [k] of bad) delete o[k];
       if (view.keys.every(k => o[k])) break;
     }
+    for (const k of view.keys.filter(k => !o[k])) { // 三次都沒填的格子，一格一格單獨問；空著就開口，文章會自己亂編
+      const r = fixAge(await say([...m, { role: "assistant", content: list(view.keys, o) || "（想一想）" }, { role: "user", content: `現在只填這一格，五十字內，用「${k}：」開頭，說看得見的事：\n${(view.sheet.match(new RegExp(`^${k}：.*$`, "m")) || [k])[0]}` }], { max: 200, temp: .7, fresh: true }), given), b = r.replace(/\n+/g, "").replace(new RegExp(`^[\\s*]*${k}[\\s*]*[：:]`), "").trim();
+      if (b.length > 9 && !babble(b)) o[k] = `${k}：${b}`;
+    }
+    log("草稿缺", view.keys.filter(k => !o[k]).join("、") || "無");
     sheet = view.keys.map(k => o[k]).filter(Boolean).map(tidy).map(l => l.length > 130 ? sentences(l).reduce((x, y) => (x + y).length > 130 && x ? x : x + y, "") : l).join("\n"); log("草稿", sheet);
   }
   const easy = (view.tests || {}).side === "順多", tilt = easy ? "\n這件事他是順的多：三分之二的篇幅說他的福氣和本事，怎麼來的、享得到什麼；難處只在最後帶一句。" : "";
