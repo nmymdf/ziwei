@@ -2,7 +2,7 @@
 import { brief, around, m12, pn, has, cell } from "./brief.js";
 import { natalHua, layersFor } from "./analyze.js";
 import { JI, STEP } from "./notes.js"; import { LUOF, JIOF } from "./leaf.js";
-import { whole, way, verdict, scale, causes, SIDE, real } from "./whole.js";
+import { whole, way, verdict, scale, causes, SIDE, real, jiTo, luTo, feel } from "./whole.js";
 
 // 十二宮不是十二件事，是同一個人的十二個面。兩兩相對，互為表裡
 export const FACE = {
@@ -46,23 +46,27 @@ const ladder = (a, hz, kind, palace) => { // 由大到小走一遍
 const cards = (a, i, age) => { const c = causes(a, i); return `得什麼、付什麼（${pn(a.palaces[i])}，一生都是這樣）：${verdict(a, i)}。\n這一面的實事，至少說到三樣，每樣都給明白的判斷：${real(pn(a.palaces[i]), age)}${c.length ? `\n誰影響誰（前面是因，後面是果）：${c.map(([x, y]) => `「${x}」影響「${y}」`).join("；")}。` : ""}`; };
 // 盤上看不出來的：分數、號碼、中不中、活多久、哪一天
 export const BLIND = /幾分|第幾名|彩券|樂透|中獎|號碼|明牌|活到|活多久|壽命|什麼時候(會)?死|哪一天|幾月幾|幾號/;
+// 好處的方向：送好處的不可以說成在耗他。同時也壓心事的那一對不問，怎麼說都有道理
+const helps = (a, i) => [...a.palaces.map((p, j) => [j, i]).filter(([j]) => j !== i && luTo(a, j) === i), [i, luTo(a, i)]].filter(([x, y]) => x !== y && jiTo(a, x) !== y && jiTo(a, y) !== x).slice(0, 2).map(c => c.map(j => SIDE[pn(a.palaces[j])]));
+const nature = (a, i) => { const m = a.palaces.findIndex(p => p.name === "命宮"), x = feel(a, m), y = feel(a, i); return x === y ? null : [x, y]; };
 export function tests(a, o) { // 寫完要對的事實
   const idx = n => a.palaces.findIndex(p => pn(p) === n), ji = k => has(a, o.hz[k].mutagen[3]), s = i => SIDE[pn(a.palaces[i])];
   const nat = natalHua(a), T0 = { natal: nat.map(h => h.star + "化" + h.hua) };
   if (o.age <= 12) return T0;
-  if (o.kind === "palace") { const i = idx(o.palace); return { ...T0, side: scale(a, i).v, look: [o.palace], causes: causes(a, i) }; }
-  const blind = o.kind === "ask" && BLIND.test(o.question); if (blind) return { ...T0, blind, look: hits(o) };
-  if (o.kind === "ask") { const h = hits(o)[0]; return h ? { ...T0, look: hits(o), causes: causes(a, idx(h)).filter(c => c.includes(SIDE[h])) } : T0; }
+  if (o.kind === "palace") { const i = idx(o.palace); return { ...T0, side: scale(a, i).v, look: [o.palace], causes: causes(a, i), helps: helps(a, i), nature: nature(a, i) }; }
+  const blind = o.kind === "ask" && BLIND.test(o.question); if (blind) return { ...T0, blind, look: hits(o, a) };
+  if (o.kind === "ask") { const h = hits(o, a)[0]; return h ? { ...T0, nature: nature(a, idx(h)), look: hits(o, a), causes: causes(a, idx(h)).filter(c => c.includes(SIDE[h])) } : T0; }
   const k = o.kind, me = k === "age" ? has(a, o.hz.age.mutagen[3]) : ji(k), others = [nat.find(h => h.hua === "忌").idx, ...["decadal", "yearly"].filter(x => x !== k).map(ji)].filter(x => x !== me);
-  return { ...T0, fresh: { when: T[k], right: s(me), other: [...new Set(others.map(s))] } };
+  const lu = o.hz[k].mutagen[0], l = has(a, lu), i = k === "age" ? o.hz.age.index : o.hz[k].palaceNames.indexOf("命宮");
+  return { ...T0, nature: nature(a, i), causes: causes(a, me).filter(c => c.includes(s(me))).slice(0, 2), glad: { when: T[k], right: s(l), other: [...new Set([nat.find(h => h.hua === "祿").idx, ...["decadal", "yearly"].filter(x => x !== k).map(x => has(a, o.hz[x].mutagen[0]))].filter(x => x !== l).map(s))] }, fresh: { when: T[k], right: s(me), other: [...new Set(others.map(s))] } };
 }
 // 他開口問事：先給整個人現在走到哪裡，再列出問題碰到的宮位。問得很廣或猜不出來，就只給整個人
 const ABOUT = [["夫妻宮", /感情|婚|伴|對象|愛|桃花|另一半|結婚|交往|分手|先生|太太|老公|老婆/], ["官祿宮", /工作|事業|上班|換工|職|升|考試|讀書|功課|學業|科系|創業|退休/], ["財帛宮", /錢|財|收入|賺|存|花費|投資|債/], ["田宅宮", /房|家裡|搬|買屋|住|不動產/], ["子女宮", /孩子|小孩|子女|兒子|女兒|晚輩|懷孕|生育/], ["疾厄宮", /身體|健康|累|睡|病/], ["父母宮", /父|母|爸|媽|長輩|上司|主管|老闆/], ["兄弟宮", /兄|弟|姊|妹|手足|合夥/], ["僕役宮", /朋友|同事|同學|人際|人緣|部屬|客戶/], ["遷移宮", /出國|出外|外地|旅行|搬到|移民|異鄉/], ["福德宮", /煩|心情|快樂|開心|焦慮|不安|孤單|心裡|意義/]];
 // 有些事一看就知道先看哪裡：室友看同輩，合夥看同輩和錢，借錢看錢和那個人
-const SCENE = [[/室友|同住|合租/, ["兄弟宮", "田宅宮"]], [/合夥|合股|合開/, ["兄弟宮", "財帛宮", "官祿宮"]], [/借錢|借我|跟我借|借給|作保|擔保/, ["財帛宮"]], [/累|撐不住|沒力氣|沒勁/, ["疾厄宮", "福德宮"]]];
-export const hits = o => [...new Set([...SCENE.filter(([re]) => re.test(o.question)).flatMap(x => x[1]), ...ABOUT.filter(([, re]) => re.test(o.question)).map(x => x[0])])].filter(n => o.age > 12 || !["夫妻宮", "子女宮", "財帛宮"].includes(n)).slice(0, 3);
+const SCENE = [[/室友|同住|合租/, ["兄弟宮", "田宅宮"]], [/合夥|合股|合開/, ["兄弟宮", "財帛宮", "官祿宮"]], [/借錢|借我|跟我借|借給|作保|擔保/, ["財帛宮"]], [/換工作|離職|跳槽|轉行/, ["官祿宮", "財帛宮"]], [/累|撐不住|沒力氣|沒勁/, ["疾厄宮", "福德宮"]]];
+export const hits = (o, a) => [...new Set([...SCENE.filter(([re]) => re.test(o.question)).flatMap(x => x[1]), ...ABOUT.filter(([, re]) => re.test(o.question)).map(x => x[0]), ...(a && /累|撐不住/.test(o.question) ? [pn(a.palaces[natalHua(a).find(h => h.hua === "忌").idx])] : [])])].filter(n => o.age > 12 || !["夫妻宮", "子女宮", "財帛宮"].includes(n)).slice(0, 3);
 function asked(a, o, idx) {
-  const hit = hits(o), nat = natalHua(a).map(h => ({ ...h, when: "生年" })), child = o.age <= 12;
+  const hit = hits(o, a), nat = natalHua(a).map(h => ({ ...h, when: "生年" })), child = o.age <= 12;
   const out = [`【他開口問】「${o.question}」`, `他現在走到哪裡：\n${ladder(a, o.hz, "yearly")}`];
   hit.forEach(n => { const i = idx(n); out.push(`這個問題碰到${n}（${FACE[n][0]}）${child ? `：\n${around(a, i, nat)}${borrow(a, i) ? "\n" + borrow(a, i) : ""}` : "。"}`); if (!child) out.push(cards(a, i, o.age), ...way(a, i, o)); });
   return out.join("\n");
@@ -76,7 +80,7 @@ export function focus(a, o) { // o.kind: palace|decadal|age|yearly|monthly|daily
     out.push(`【現在看的窗口】本命${o.palace}：${FACE[o.palace][0]}。`, ...(child ? [`它在整張盤裡：\n${around(a, i, nat)}`] : []), FACE[o.palace][1] + "。");
     if (child && borrow(a, i)) out.push(borrow(a, i));
     if (!child) out.push(cards(a, i, o.age), "從整個人走到這一宮：", ...way(a, i, o));
-    if (!child) out.push("這是他一輩子的這一面：說特性，也說這一面往後會怎麼走；歲數只能用上面列的大限，不要說今年。");
+    if (!child) out.push("這是他一輩子的這一面：說特性，也說這一面往後會怎麼走；歲數只能用上面列的大限。");
   } else {
     const L = layersFor(a, o.hz, o.kind === "age" ? "yearly" : o.kind), hua = L.flatMap(l => l.hua.map(h => ({ ...h, when: l.name === "本命" ? "生年" : l.name })));
     const age = o.hz.age, base = o.kind === "age" ? null : o.hz[o.kind], names = base ? base.palaceNames : age.palaceNames;

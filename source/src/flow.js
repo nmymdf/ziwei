@@ -32,6 +32,11 @@ export function worn(o) {
 }
 const list = (keys, o) => keys.map(k => o[k]).filter(Boolean).join("\n");
 
+// 讀盤對答案：只看它自己寫的那段話，選錯才算認錯；沒說到也要補
+export async function misread(say, self, quiz) {
+  const out = []; for (const x of quiz) { const n = +((await say([{ role: "user", content: `讀這段話，再回答一個選擇題。\n\n${self}\n\n${x.q}\n${[...x.opt, "沒有說"].map((o, i) => `${i + 1}. ${o}`).join("\n")}\n\n只回一個號碼。` }], { max: 4, temp: 0 })).match(/\d/) || [0])[0]; if (x.opt[n - 1] !== x.right) out.push(`${x.say}，你${x.opt[n - 1] ? `寫成「${x.opt[n - 1]}」` : "沒有說到"}`); }
+  return out;
+}
 export const baseOf = (open, heart) => [{ role: "system", content: open.mind }, { role: "user", content: open.head + "\n\n把整張盤看成一個人，寫下你的看盤心得。" }, { role: "assistant", content: heart }];
 export async function readChart(say, open, log = () => { }) {
   const kid = ageOf(open.chart) <= 12, sys = { role: "system", content: open.mind }, u = c => ({ role: "user", content: c }), me = c => ({ role: "assistant", content: c }), fix = t => fixAge(t, open.chart);
@@ -39,6 +44,16 @@ export async function readChart(say, open, log = () => { }) {
   const line = async (t, given) => { for (const b of wrong(t, given)) t = await mend(say, t, b, given, log); return t; };
   let self = await line(fix(await say(m, { max: 900, temp: .5 })), open.chart); log("命格", self);
   if (kid) return { base: baseOf(open, self), heart: self };
+  // 命格先對過盤，才准往下走：認錯一條就整段重想；最後把算好的那幾條放在最前面，後面每一篇都以它為準
+  if (open.core) {
+    let best = null;
+    for (let t = 0; t < 3; t++) {
+      const no = await misread(say, self, open.core.quiz); log("對命格", no.length ? `認錯 ${no.length} 條：${no.join("；")}` : "和盤都合");
+      if (!best || no.length < best.n) best = { n: no.length, self }; if (!no.length || t > 1) break;
+      self = await line(fix(await say([...m, me(self), u(`這幾件和盤上算好的不合：\n${no.map(x => "・" + x).join("\n")}\n整段重寫，從這幾件重新想通：他為什麼會這樣活。格式和字數一樣。`)], { max: 900, temp: .5 + t * .1 })), open.chart);
+    }
+    self = `盤上算好的（以這幾條為準）：${open.core.lines.join("；")}。\n\n${best.self}`;
+  }
   const root = await findRoot(say, [...m, me(self)], open, log); self += "\n\n" + root;
   // 從這裡起收起星盤，只帶著這個人走：看得到星，就會回去講星
   m.length = 0; m.push(sys, u("把整張盤看成一個人，寫下你看懂的這個人。"), me(self));
@@ -52,6 +67,8 @@ export async function readChart(say, open, log = () => { }) {
       for (let t = 0; t < 3; t++) {
         const r = table([x.k], fix(await say([...talk, ...(why ? (form ? [me(l), u(`${why}。整行重寫，格式一樣。`)] : [me("（想一想）"), u(`只寫這一行，把每個空格填滿：\n${x.k}：①____。②____。③____。因為____。所以____。`)]) : [])], { max: 260, temp: .6 + t * .1, fresh: true })), {}, true)[x.k] || "", dup = Object.values(got).find(v => near(v, r));
         l = r || l; form = /①.+②.+③/.test(r); why = !form ? "照①②③因為所以的樣子填，不要星名" : mimic(r, x) ? "這是在抄筆記，不是在說人。說他實際上會做什麼、結果怎樣，不要出現筆記裡的話，也不要出現宮名" : dup ? "這句話前面已經說過了，說這裡才有的事" : HOLLOW.test(r) ? `「${r.match(HOLLOW)[0]}」太空了，換成看得見的事` : "";
+        if (!why && x.ban && new RegExp(x.ban).test(r)) why = `那個年紀不會有「${r.match(new RegExp(x.ban))[0]}」這種事，換成那個年紀的人和事`;
+        if (!why && (x.v === "順多" || x.v === "難多")) { const n = +((await say([{ role: "user", content: `${r}\n\n${PICK.row}\n\n只回一個號碼。` }], { max: 4, temp: 0 })).match(/\d/) || [0])[0]; if (n === (x.v === "順多" ? 2 : 1)) why = x.v === "順多" ? "他在這裡是順的多，你寫成在受苦。說他憑什麼本事得到什麼，難處最多帶一句" : "他在這裡是難的多，你說得太順。照實說難在哪裡、賠掉什麼"; }
         if (!why) break; log("再想", `${x.k}：${why}\n  ${r}`);
       }
       talk.push(me(l || `${x.k}：`)); got[x.k] = l || `${x.k}：`; log(what, got[x.k]);
@@ -104,6 +121,10 @@ export async function against(say, text, view, said) {
   const t = view.tests || {}, out = [], ask = async q => +((await say([{ role: "user", content: `讀這篇話，再回答一個選擇題。\n\n${text}\n\n${q}\n\n只回一個號碼。` }], { max: 4, temp: 0 })).match(/\d/) || [0])[0];
   for (const [x, y] of t.causes || []) if (await ask(PICK.cause(x, y)) === 2) out.push(`因果說反了：在他身上，是「${x}」那邊先不順，才拖累到「${y}」（用生活的話說，不要照念）`);
   if (t.side === "順多" || t.side === "難多") { const n = await ask(PICK.side); if (n === (t.side === "順多" ? 2 : 1)) out.push(t.side === "順多" ? "這一面他是順的多，你卻寫成在受苦，要把他的福氣和本事說出來" : "這一面他是難的多，你卻說得太順，要照實說難在哪裡"); }
+  for (const [x, y] of t.helps || []) if (await ask(PICK.help(x, y)) === 2) out.push(`好處說成壞處了：「${x}」是在幫「${y}」，不是在耗它（用生活的話說，不要照念）`);
+  if (t.nature && /天生|生來|你這個人|本性|骨子裡/.test(text) && await ask(PICK.nature(...t.nature)) === 2) out.push(`把到了這裡才有的樣子說成他的本性了。他的本性是「${t.nature[0]}」；「${t.nature[1]}」是到了這裡才這樣，要說清楚為什麼`);
+  if (t.glad) { const { when, right, other } = t.glad, l = [right, ...other].sort(), n = await ask(`這篇話說，${when}才來的好處，主要落在哪一面？\n${[...l, "沒有說"].map((x, k) => `${k + 1}. ${x}`).join("\n")}`); if (l[n - 1] !== right) out.push(l[n - 1] ? `層次混了：${when}才來的好處在「${right}」，不在「${l[n - 1]}」` : `漏了：${when}才來的好處在「${right}」，要說到`); }
+  if (/過去勸|先前勸|以前勸|草稿|本子/.test(text)) out.push("把自己的筆記說出口了，只說他的事");
   if (t.fresh) { const { when, right, other } = t.fresh, l = [right, ...other].sort(), n = await ask(`這篇話說，${when}才來的心事，主要落在哪一面？\n${[...l, "沒有說"].map((x, k) => `${k + 1}. ${x}`).join("\n")}`); if (l[n - 1] && l[n - 1] !== right) out.push(`層次混了：${when}才來的心事在「${right}」，不在「${l[n - 1]}」（那是別的時候就有的）`); }
   if (t.natal) for (const s of text.match(/[^。！？\n]+/g) || []) if (/生來|天生|與生俱來/.test(s)) for (const h of s.match(new RegExp(`(?:${STAR.source.split("|化")[0]})化[祿權科忌]`, "g")) || []) if (!t.natal.includes(h)) out.push(`層次混了：${h}不是生來就有的`);
   if (t.blind && !/看不出|看不到|說不準|沒辦法告訴/.test(text.slice(0, 90))) out.push("第一句沒有老實說「這個盤上看不出來」");
@@ -140,6 +161,7 @@ export function stale(text, notes) {
 }
 const TAIL = /真正的[^，。]{1,12}(不是|不在)[^。]{2,40}(而是|而在)|允許自己|放過自己|慢慢來就好|那根弦|緊繃的弦|不完美|試著|願你/;
 // said：同一個人先前每一篇的判斷。寫完把這篇的判斷也放進去，下一篇就對得上
+const bare = (t, keys) => keys.length ? t.replace(new RegExp(`(^|\\n|[。！？])[ \\t]*(?:${keys.join("|")})[：:]`, "g"), "$1") : t; // 格子的名字漏出來就拿掉
 export async function writeView(say, { base, heart, said = [] }, open, view, log = () => { }) { // view = {focus, ask, tests}；一生總論沒有 focus
   const past = said.flatMap(x => x.gist), given = view.focus ? open.chart + "\n\n" + view.focus : open.chart, root = rootOf(heart);
   const q = (view.focus ? view.focus + "\n\n" + linked(heart, view.focus) : "") + (past.length ? `你先前對他說過（不可以相反，也不要重複同一個勸告）：\n${said.map(x => `・${x.name}：${x.gist.join("；")}`).join("\n")}\n\n` : "") + view.ask;
@@ -153,7 +175,7 @@ export async function writeView(say, { base, heart, said = [] }, open, view, log
       return Object.fromEntries(view.keys.map((k, i) => [k, `${k}：${ls[i].replace(/^[^：]{1,6}：/, "")}`])); };
     for (let t = 0; t < 3; t++) {
       const no = view.keys.filter(k => !o[k]);
-      o = { ...o, ...read(fixAge(await say([...m, ...(t ? [{ role: "assistant", content: list(view.keys, o) || "（想一想）" }, { role: "user", content: `${why}只寫這幾行，每行用格子的名字開頭：\n${no.map(k => (view.sheet.match(new RegExp(`^${k}：.*$`, "m")) || [k])[0]).join("\n")}` }] : [])], { max: 1000, temp: .6 + t * .1, fresh: true }), given)) };
+      o = { ...o, ...read(fixAge(await say([...m, ...(t ? [{ role: "assistant", content: list(view.keys, o) || "（想一想）" }, { role: "user", content: `${why}只寫這幾行，每行用格子的名字開頭：\n${no.map(k => (view.sheet.match(new RegExp(`^${k}：.*$`, "m")) || [k])[0]).join("\n")}` }] : [])], { max: 1200, temp: .6 + t * .1, fresh: true }), given)) };
       for (const [k, v] of Object.entries(o)) if (babble(v)) delete o[k]; // 第 9 輪的亂碼就是從草稿開始亂的，文章只是照著唸
       const bad = Object.entries(o).filter(([, v]) => pasted(v, soul).length); why = bad.length ? `「${pasted(bad.map(x => x[1]).join("。"), soul).slice(0, 5).join("」「")}」是在貼命格，不是在推。換成他在這件事上真的會做的事。` : "";
       if (t < 2) for (const [k] of bad) delete o[k];
@@ -163,7 +185,7 @@ export async function writeView(say, { base, heart, said = [] }, open, view, log
   }
   const easy = (view.tests || {}).side === "順多", tilt = easy ? "\n這件事他是順的多：三分之二的篇幅說他的福氣和本事，怎麼來的、享得到什麼；難處只在最後帶一句。" : "";
   const mouth = more => [{ role: "system", content: TELL }, { role: "user", content: `${(view.focus.match(/【他開口問】[^\n]*/) || [""])[0]}\n【你的草稿】\n${sheet}\n\n${view.tell}${tilt}${more}` }];
-  const draft = more => say(sheet ? mouth(more) : [...base, { role: "user", content: q + more }], { max: 1300, temp: .6, fresh: true }).then(t => once(fixAge(t, given)));
+  const draft = more => say(sheet ? mouth(more) : [...base, { role: "user", content: q + more }], { max: 1300, temp: .6, fresh: true }).then(t => once(bare(fixAge(t, given), view.keys || [])));
   let text = await draft(""), tries = 0, best = null;
   for (; ; tries++) {
     const w = root && !easy ? await whose(say, text, root) : { ok: true }, bad = wrong(text, given), no = [...await against(say, text, view, past.filter(x => x.startsWith("勸")).slice(-6)), ...stale(text, heart + (view.focus || "")), ...(babble(text) ? ["後面寫亂了，一串沒有意思的短詞，要寫成完整通順的句子"] : [])], paste = sheet ? pasted(text, soul) : [];
@@ -182,7 +204,7 @@ export async function writeView(say, { base, heart, said = [] }, open, view, log
     if (n.length > 30 && !TAIL.test(n)) { log("換結尾", `原：${last}\n  新：${n}`); text = [...ps.slice(0, -1), n].join("\n\n"); }
   }
   // 寫完拿整個人回頭對：這一面（和相連一面）的心得，相反的那一句才改
-  if (sheet) { const refs = [...new Set([...((view.tests || {}).look || []).map(p => row(heart, p)), row(heart, "本事")])].filter(Boolean).map(l => l.replace(/[①②③]/g, "")); for (const b of await recheck(say, text, refs)) text = await mend(say, text, b, given, log); }
+  if (sheet) { const refs = [...new Set([...((view.tests || {}).look || []).map(p => row(heart, p)), row(heart, "本事"), row(heart, "命格")])].filter(Boolean).map(l => l.replace(/[①②③]/g, "")); for (const b of await recheck(say, text, refs)) text = await mend(say, text, b, given, log); }
   for (const b of wrong(text, given)) text = await mend(say, text, b, given, log);
   for (const b of wrong(text, given)) { log("拿掉", b.why + "\n  " + b.s); text = drop(text, b.s); }
   text = once(text);

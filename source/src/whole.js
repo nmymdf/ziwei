@@ -82,6 +82,17 @@ export function seed(a) { // 根的材料：本性、甜、結，三樣合起來
   const nat2 = natalHua(a), best = FOUR.map(([x, y, z, w]) => ({ w: w.split("：")[0], v: force(a, [x, y, z].map(n => at(a, n)), nat2).v })).sort((x, y) => y.v - x.v)[0].w;
   return `  本事：${knack(a, life)}。最使得上力的地方是「${best}」。\n  本性：${feel(a, life)}。${body === life ? "年輕到老都是這個樣子。" : `後半生的心力放在${f(body)}。`}\n  嚐到甜頭的地方：${f(lu)}。\n  過不去的地方：${f(ji)}${t.length > 1 ? `，而且牽連到${f(t[t.length - 1])}` : "，而且自己繞在裡面走不出來"}。${k.includes(ji) ? "" : `\n  全盤的心事最後都歸到：${k.map(f).join("；")}。`}`;
 }
+// 整個人最要緊的幾件事，由盤定死：第 10 輪心得把「哪一股最有力」認錯，後面每一篇都跟著錯。lines 給它看，quiz 寫完逐條問
+export function core(a) {
+  const nat = natalHua(a), s = i => SIDE[pn(a.palaces[i])], lu = nat.find(h => h.hua === "祿").idx, ji = nat.find(h => h.hua === "忌").idx, end = trail(a, ji).path, four = FOUR.map(([x, y, z, w]) => ({ w: w.split("：")[0], n: [x, y, z].map(n => SIDE[n]).join("、"), v: force(a, [x, y, z].map(n => at(a, n)), nat).v })), o = [...four].sort((x, y) => y.v - x.v), top = o[0], low = o[3], opt = four.map(f => `${f.w.replace(/^他/, "")}（${f.n}）`), all = Object.values(SIDE), pick = i => { const t = s(i), k = all.indexOf(t); return [0, 5, 3, 8].map(d => all[(k + d) % 12]).sort(); };
+  const uniq = f => four.filter(g => g.v === f.v).length === 1, name = f => `${f.w.replace(/^他/, "")}（${f.n}）`, quiz = [];
+  if (uniq(top)) quiz.push({ q: "這段話說，他最有力、最順手的是哪一面？", opt, right: name(top), say: `他最有力的是「${name(top)}」` });
+  if (uniq(low)) quiz.push({ q: "這段話說，他最費力、最吃虧的是哪一面？", opt, right: name(low), say: `他最費力的是「${name(low)}」` });
+  quiz.push({ q: "這段話說，他嚐到甜頭、得到好處的地方在哪裡？", opt: pick(lu), right: s(lu), say: `他一生的甜頭在「${s(lu)}」` }, { q: "這段話說，他一生最放不下、過不去的在哪裡？", opt: pick(ji), right: s(ji), say: `他一生最放不下的在「${s(ji)}」` });
+  return { lines: [...quiz.map(x => x.say), `他的本性：${feel(a, at(a, "命宮"))}`, `放不下的先卡在「${s(ji)}」${end.length > 1 ? `，才一路拖累到${end.slice(1, 4).map(i => `「${s(i)}」`).join("，再到")}` : "，自己跟自己繞，不往別處去"}`], quiz };
+}
+// 同一宮，小時候和老了說的是不同的人和事
+export const sideAt = (n, age) => (age <= 12 ? { 子女宮: "自己做的小東西", 父母宮: "爸媽和老師", 官祿宮: "上學", 財帛宮: "零用和自己的東西", 夫妻宮: "最要好的玩伴", 僕役宮: "同學" } : age >= 63 ? { 父母宮: "規矩和名分", 官祿宮: "手上還在做的事" } : {})[n] || SIDE[n];
 // 每一宮先問：他在這裡得什麼、付什麼。照盤算，不讓 AI 把同一個傷口貼到每一宮
 const GIVE = { 祿: "一生的甜在這裡", 權: "他在這裡作得了主", 科: "這裡有好名聲，出事有人解圍", 忌: "一生最放不下的在這裡，用心最深也最累" };
 const COST = { 擎羊: "會硬碰硬", 陀羅: "事情會拖、會重來", 火星: "一急就出手", 鈴星: "悶著急，不說", 地空: "到手的留不住", 地劫: "到手的留不住" };
@@ -109,15 +120,15 @@ export const real = (n, age) => age <= 22 && YOUNG[n] || REAL[n];
 export function palms(a, age) { // 十二宮，照四股氣一宮一宮走 → [{k, g, q, no}]；no：筆記裡的話，照抄就不算數
   const life = at(a, "命宮"), k = knots(a), say = i => SIDE[pn(a.palaces[i])];
   return FOUR.flatMap(([x, y, z, w], g) => [x, y, z].map(n => { const i = at(a, n), ji = jiTo(a, i), s = scale(a, i), clean = t => t.replace(/[^、；]{1,4}宮/g, m => SIDE[m] || m).replace(new RegExp(Object.keys(SIDE).join("|"), "g"), m => SIDE[m]);
-    return { k: n, g, no: [...s.got, ...s.paid].flatMap(t => clean(t).split(/[、，；「」]/)).filter(t => t.length > 3 && !Object.values(SIDE).includes(t)), q: `現在走到「${n}」（${w.split("：")[0]}的一面）。\n三個問題：${real(n, age).split("？").slice(0, 3).map((t, z) => "①②③"[z] + t + "？").join("")}\n這裡${s.v}，${HOWSAY[s.v]}。\n你的筆記（只給你想，不可以照抄，用來回答上面三個問題）：得的是${clean(s.got.join("；")) || "沒有特別的助力"}；付的是${clean(s.paid.join("；")) || "沒有特別的難處"}。他在這裡的姿勢：${feel(a, i)}。\n牽動：${ji === i ? "這裡的心事走不出去，自己繞" : `這裡沒處理好，接著受影響的是「${say(ji)}」`}；這裡順了，得好處的是「${say(luTo(a, i))}」。${i !== life && k[0].loop.includes(i) ? "全盤的心事最後會回到這裡。" : ""}\n只寫一行，用「${n}：」開頭。` }; }));
+    return { k: n, g, v: s.v, no: [...s.got, ...s.paid].flatMap(t => clean(t).split(/[、，；「」]/)).filter(t => t.length > 3 && !Object.values(SIDE).includes(t)), q: `現在走到「${n}」（${w.split("：")[0]}的一面）。\n三個問題：${real(n, age).split("？").slice(0, 3).map((t, z) => "①②③"[z] + t + "？").join("")}\n這裡${s.v}，${HOWSAY[s.v]}。\n你的筆記（只給你想，不可以照抄，用來回答上面三個問題）：得的是${clean(s.got.join("；")) || "沒有特別的助力"}；付的是${clean(s.paid.join("；")) || "沒有特別的難處"}。他在這裡的姿勢：${feel(a, i)}。\n牽動：${ji === i ? "這裡的心事走不出去，自己繞" : `這裡沒處理好，接著受影響的是「${say(ji)}」`}；這裡順了，得好處的是「${say(luTo(a, i))}」。${i !== life && k[0].loop.includes(i) ? "全盤的心事最後會回到這裡。" : ""}\n只寫一行，用「${n}：」開頭。` }; }));
 }
 // 每個大限：這十年順不順，由那一宮的底子加上這十年的祿忌來定，不是每一季都在受苦
 const STAGE = [[12, "上學、玩伴、跟爸媽"], [22, "讀書、朋友、第一次喜歡人"], [32, "找事做、離家、談感情"], [42, "在外面站穩、養家或養自己、帶人"], [52, "取捨、身體開始提醒、換不換跑道"], [65, "交棒、修補、過自己的日子"], [200, "身體、清閒、和家人晚輩怎麼相處"]];
 export function seasons(a, o) { // → [{k, q, no}]，不寫星名
-  const nat = natalHua(a), ji = nat.find(h => h.hua === "忌").idx, s = i => SIDE[pn(a.palaces[i])];
+  const nat = natalHua(a), ji = nat.find(h => h.hua === "忌").idx;
   return a.palaces.map((p, i) => ({ i, r: p.decadal.range })).sort((x, y) => x.r[0] - y.r[0]).filter(d => d.r[0] <= (o.age <= 22 ? o.age + 12 : Math.max(o.age, 85))).map(d => {
-    const m = o.hzFor(o.birthYear + d.r[0], null).decadal.mutagen, l = has(a, m[0]), j = has(a, m[3]), sc = scale(a, d.i), g = x => m12(x - d.i), v = sc.n + ({ 0: 2, 4: 1, 6: 1, 8: 1 }[g(l)] || 0) - ({ 0: 2, 4: 1, 6: 2, 8: 1 }[g(j)] || 0);
+    const m = o.hzFor(o.birthYear + d.r[0], null).decadal.mutagen, s = i => sideAt(pn(a.palaces[i]), d.r[0] + 5), l = has(a, m[0]), j = has(a, m[3]), sc = scale(a, d.i), g = x => m12(x - d.i), v = sc.n + ({ 0: 2, 4: 1, 6: 1, 8: 1 }[g(l)] || 0) - ({ 0: 2, 4: 1, 6: 2, 8: 1 }[g(j)] || 0);
     const w = v >= 2 ? "順的十年，寫他做成了什麼、享到什麼" : v <= -1 ? "費力的十年，照實說難在哪裡、怎麼撐過去" : "有順有不順的十年，各說一件", k = `${d.r[0]}–${d.r[1]}歲`;
-    return { k, no: [], q: `現在走到「${k}」${o.age > d.r[1] ? "（已經走過，用性情的口氣說，不編發生過什麼事）" : o.age >= d.r[0] ? "（正在走）" : "（還沒到，說會往哪裡去）"}。這個年紀的事：${STAGE.find(x => d.r[0] + 5 <= x[0])[1]}。\n這十年的主場是「${s(d.i)}」，${w}。順手的是「${s(l)}」；過不去的是「${s(j)}」${j === ji ? "，和他一生最放不下的同一處，舊功課重來" : m12(j - ji) === 6 ? "，和他一生最放不下的正對面，兩頭牽掛" : ""}。\n只寫一行，用「${k}：」開頭。` }; });
+    return { k, no: [], v: v >= 2 ? "順多" : v <= -1 ? "難多" : "", ban: d.r[1] <= 12 ? "晚輩|作品|上司|員工|事業|後輩|對象|感情" : d.r[0] >= 63 ? "長輩|上司|爸媽|升遷|創業" : "", q: `現在走到「${k}」${o.age > d.r[1] ? "（已經走過，用性情的口氣說，不編發生過什麼事）" : o.age >= d.r[0] ? "（正在走）" : "（還沒到，說會往哪裡去）"}。這個年紀的事：${STAGE.find(x => d.r[0] + 5 <= x[0])[1]}。\n這十年的主場是「${s(d.i)}」，${w}。順手的是「${s(l)}」；過不去的是「${s(j)}」${j === ji ? "，和他一生最放不下的同一處，舊功課重來" : m12(j - ji) === 6 ? "，和他一生最放不下的正對面，兩頭牽掛" : ""}。\n只寫一行，用「${k}：」開頭。` }; });
 }
 export { cell };
