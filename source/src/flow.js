@@ -32,6 +32,14 @@ export function worn(o) {
 }
 const list = (keys, o) => keys.map(k => o[k]).filter(Boolean).join("\n");
 
+// 選擇題抓不到「三宮湊錯」，這一關用字面對：連著列三宮，一定要是同一股氣；說力量聚在哪裡，一定要是最有力的那一股
+const SHORT = [["命", "財", "官"], ["夫", "遷", "福"], ["兄", "疾", "田"], ["子", "僕", "父"]], ONE = "(命宮?|財帛?|官祿?|夫妻|遷移|福德|兄弟|疾厄|田宅|子女|僕役|父母)宮?";
+export function trio(t, top) {
+  const out = []; for (const c of t.split(/[，。；！？\n]/)) for (const m of c.matchAll(new RegExp(`${ONE}[、與和]${ONE}[、與和]${ONE}`, "g"))) {
+    const k = m.slice(1, 4).map(x => x[0]), g = SHORT.findIndex(s => k.every(x => s.includes(x)));
+    if (g < 0) { if (/三宮|一氣|一股|相連|相通|這口氣|承上啟下|立身|撐住|相處/.test(c)) out.push(`「${m[0]}」不是同一股氣`); } else if (g !== top && /力量|最有力|最順|得力|最強|厚實/.test(c) && !/費力|吃力|受磨/.test(c)) out.push(`力量不是聚在「${m[0]}」`);
+  } return out;
+}
 // 讀盤對答案：只看它自己寫的那段話，選錯才算認錯；沒說到也要補
 export async function misread(say, self, quiz) {
   const out = []; for (const x of quiz) { const n = +((await say([{ role: "user", content: `讀這段話，再回答一個選擇題。\n\n${self}\n\n${x.q}\n${[...x.opt, "沒有說"].map((o, i) => `${i + 1}. ${o}`).join("\n")}\n\n只回一個號碼。` }], { max: 4, temp: 0 })).match(/\d/) || [0])[0]; if (x.opt[n - 1] !== x.right) out.push(`${x.say}，你${x.opt[n - 1] ? `寫成「${x.opt[n - 1]}」` : "沒有說到"}`); }
@@ -48,7 +56,7 @@ export async function readChart(say, open, log = () => { }) {
   if (open.core) {
     let best = null;
     for (let t = 0; t < 3; t++) {
-      const no = await misread(say, self, open.core.quiz); log("對命格", no.length ? `認錯 ${no.length} 條：${no.join("；")}` : "和盤都合");
+      const no = [...trio(self, open.core.top).map(x => `${x}；${open.core.lines[0]}`), ...await misread(say, self, open.core.quiz)]; log("對命格", no.length ? `認錯 ${no.length} 條：${no.join("；")}` : "和盤都合");
       if (!best || no.length < best.n) best = { n: no.length, self }; if (!no.length || t > 1) break;
       self = await line(fix(await say([...m, me(self), u(`這幾件和盤上算好的不合：\n${no.map(x => "・" + x).join("\n")}\n整段重寫，從這幾件重新想通：他為什麼會這樣活。格式和字數一樣。`)], { max: 900, temp: .5 + t * .1 })), open.chart);
     }

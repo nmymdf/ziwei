@@ -89,7 +89,7 @@ export function core(a) {
   if (uniq(top)) quiz.push({ q: "這段話說，他最有力、最順手的是哪一面？", opt, right: name(top), say: `他最有力的是「${name(top)}」` });
   if (uniq(low)) quiz.push({ q: "這段話說，他最費力、最吃虧的是哪一面？", opt, right: name(low), say: `他最費力的是「${name(low)}」` });
   quiz.push({ q: "這段話說，他嚐到甜頭、得到好處的地方在哪裡？", opt: pick(lu), right: s(lu), say: `他一生的甜頭在「${s(lu)}」` }, { q: "這段話說，他一生最放不下、過不去的在哪裡？", opt: pick(ji), right: s(ji), say: `他一生最放不下的在「${s(ji)}」` });
-  return { lines: [...quiz.map(x => x.say), `他的本性：${feel(a, at(a, "命宮"))}`, `放不下的先卡在「${s(ji)}」${end.length > 1 ? `，才一路拖累到${end.slice(1, 4).map(i => `「${s(i)}」`).join("，再到")}` : "，自己跟自己繞，不往別處去"}`], quiz };
+  return { lines: [...quiz.map(x => x.say), `他的本性：${feel(a, at(a, "命宮"))}`, `放不下的先卡在「${s(ji)}」${end.length > 1 ? `，才一路拖累到${end.slice(1, 4).map(i => `「${s(i)}」`).join("，再到")}` : "，自己跟自己繞，不往別處去"}`], quiz, top: uniq(top) ? four.indexOf(top) : -1 };
 }
 // 同一宮，小時候和老了說的是不同的人和事
 export const sideAt = (n, age) => (age <= 12 ? { 子女宮: "自己做的小東西", 父母宮: "爸媽和老師", 官祿宮: "上學", 財帛宮: "零用和自己的東西", 夫妻宮: "最要好的玩伴", 僕役宮: "同學" } : age >= 63 ? { 父母宮: "規矩和名分", 官祿宮: "手上還在做的事" } : {})[n] || SIDE[n];
