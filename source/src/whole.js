@@ -9,7 +9,8 @@ export const at = (a, n) => a.palaces.findIndex(p => pn(p) === n);
 const SHA = ["擎羊", "陀羅", "火星", "鈴星", "地空", "地劫"], AID = ["左輔", "右弼", "天魁", "天鉞", "文昌", "文曲", "祿存"];
 const ALL = p => [...p.majorStars, ...p.minorStars, ...p.adjectiveStars].map(s => s.name);
 
-export const jiTo = (a, i) => flies(a, i)[3].to, luTo = (a, i) => flies(a, i)[0].to;
+export const jiTo = (a, i) => flies(a, i)[3].to;
+export const luTo = (a, i) => flies(a, i)[0].to;
 // 從一宮出發，忌轉忌一路走，直到繞回走過的地方。回傳 {path, loop}
 export function trail(a, i) { const path = [i]; for (; ;) { const n = jiTo(a, path[path.length - 1]), k = path.indexOf(n); if (k >= 0) return { path, loop: path.slice(k) }; path.push(n); } }
 export function knots(a) { // 全盤的歸處：每一宮的心事最後落進哪個圈

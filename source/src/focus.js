@@ -50,15 +50,17 @@ export function tests(a, o) { // 寫完要對的事實
   const idx = n => a.palaces.findIndex(p => pn(p) === n), ji = k => has(a, o.hz[k].mutagen[3]), s = i => SIDE[pn(a.palaces[i])];
   const nat = natalHua(a), T0 = { natal: nat.map(h => h.star + "化" + h.hua) };
   if (o.age <= 12) return T0;
-  if (o.kind === "palace") { const i = idx(o.palace); return { ...T0, side: scale(a, i).v, causes: causes(a, i) }; }
-  const blind = o.kind === "ask" && BLIND.test(o.question); if (blind) return { ...T0, blind };
-  if (o.kind === "ask") { const h = hits(o)[0]; return h ? { ...T0, causes: causes(a, idx(h)).filter(c => c.includes(SIDE[h])) } : T0; }
+  if (o.kind === "palace") { const i = idx(o.palace); return { ...T0, side: scale(a, i).v, look: [o.palace], causes: causes(a, i) }; }
+  const blind = o.kind === "ask" && BLIND.test(o.question); if (blind) return { ...T0, blind, look: hits(o) };
+  if (o.kind === "ask") { const h = hits(o)[0]; return h ? { ...T0, look: hits(o), causes: causes(a, idx(h)).filter(c => c.includes(SIDE[h])) } : T0; }
   const k = o.kind, me = k === "age" ? has(a, o.hz.age.mutagen[3]) : ji(k), others = [nat.find(h => h.hua === "忌").idx, ...["decadal", "yearly"].filter(x => x !== k).map(ji)].filter(x => x !== me);
   return { ...T0, fresh: { when: T[k], right: s(me), other: [...new Set(others.map(s))] } };
 }
 // 他開口問事：先給整個人現在走到哪裡，再列出問題碰到的宮位。問得很廣或猜不出來，就只給整個人
 const ABOUT = [["夫妻宮", /感情|婚|伴|對象|愛|桃花|另一半|結婚|交往|分手|先生|太太|老公|老婆/], ["官祿宮", /工作|事業|上班|換工|職|升|考試|讀書|功課|學業|科系|創業|退休/], ["財帛宮", /錢|財|收入|賺|存|花費|投資|債/], ["田宅宮", /房|家裡|搬|買屋|住|不動產/], ["子女宮", /孩子|小孩|子女|兒子|女兒|晚輩|懷孕|生育/], ["疾厄宮", /身體|健康|累|睡|病/], ["父母宮", /父|母|爸|媽|長輩|上司|主管|老闆/], ["兄弟宮", /兄|弟|姊|妹|手足|合夥/], ["僕役宮", /朋友|同事|同學|人際|人緣|部屬|客戶/], ["遷移宮", /出國|出外|外地|旅行|搬到|移民|異鄉/], ["福德宮", /煩|心情|快樂|開心|焦慮|不安|孤單|心裡|意義/]];
-const hits = o => ABOUT.filter(([, re]) => re.test(o.question)).map(x => x[0]).filter(n => o.age > 12 || !["夫妻宮", "子女宮", "財帛宮"].includes(n)).slice(0, 3);
+// 有些事一看就知道先看哪裡：室友看同輩，合夥看同輩和錢，借錢看錢和那個人
+const SCENE = [[/室友|同住|合租/, ["兄弟宮", "田宅宮"]], [/合夥|合股|合開/, ["兄弟宮", "財帛宮", "官祿宮"]], [/借錢|借我|跟我借|借給|作保|擔保/, ["財帛宮"]], [/累|撐不住|沒力氣|沒勁/, ["疾厄宮", "福德宮"]]];
+export const hits = o => [...new Set([...SCENE.filter(([re]) => re.test(o.question)).flatMap(x => x[1]), ...ABOUT.filter(([, re]) => re.test(o.question)).map(x => x[0])])].filter(n => o.age > 12 || !["夫妻宮", "子女宮", "財帛宮"].includes(n)).slice(0, 3);
 function asked(a, o, idx) {
   const hit = hits(o), nat = natalHua(a).map(h => ({ ...h, when: "生年" })), child = o.age <= 12;
   const out = [`【他開口問】「${o.question}」`, `他現在走到哪裡：\n${ladder(a, o.hz, "yearly")}`];

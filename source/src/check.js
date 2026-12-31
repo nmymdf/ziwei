@@ -10,7 +10,7 @@ export const sentences = t => t.match(/[^。！？\n]+[。！？]*[」』]?/g) |
 
 export function fixAge(text, given) {
   const age = ageOf(given);
-  text = text.replace(/天鉅|天鈸/g, "天鉞");
+  text = text.replace(/天鉅|天鈸/g, "天鉞").replace(/若有對方/g, "若有對象").replace(/那隻會/g, "那只會");
   if (age > 12) text = age >= 66 ? text.replace(/你(?!們)/g, "您") : text.replace(/您/g, "你");
   return text.replace(/((?:今年|如今|現在|眼下|此刻)(?:你|您|他|她|這孩子)?(?:已經|正|剛好|也)?)([一二三四五六七八九十]{1,3}|\d{1,2})歲/g, (m, a, n) => a + (/\d/.test(n) ? age : cn(age)) + "歲").replace(/((?:你|您|他|她|這孩子)(?:如今|現在|今年)(?:已經|正)?)([一二三四五六七八九十]{1,3}|\d{1,2})歲/g, (m, a, n) => a + (/\d/.test(n) ? age : cn(age)) + "歲");
 }
@@ -89,7 +89,7 @@ function invent(s, kid) {
   return "";
 }
 // 合乎年紀
-const AGEBAD = [[12, /虧欠|劫難|命苦|孤獨|離婚|婚姻|戀愛|賺錢|財運|投資|事業|職場|業績|升遷/, "這是說給父母聽的小孩的事"], [22, /職場|下班|加班|升遷|業績|置產|買房|裝修|裝潢|房貸|結婚|退休/, "他還在念書、認識自己的年紀"], [65, null], [200, /職場|下班|加班|升遷|創業|業績|衝刺|老闆|打拚|舊疾|舊傷|隱痛|病痛|暮色|殘年|清算|晚景|風燭|大拆|所剩|時日/, "對長輩要說得溫暖明亮，也不談拚事業"]];
+const AGEBAD = [[12, /虧欠|劫難|命苦|孤獨|離婚|婚姻|戀愛|賺錢|財運|投資|事業|職場|業績|升遷/, "這是說給父母聽的小孩的事"], [22, /職場|下班|加班|升遷|業績|賺大錢|積蓄|家底|置產|買房|裝修|裝潢|房貸|結婚|退休/, "他還在念書、認識自己的年紀"], [65, null], [200, /職場|下班|加班|升遷|創業|業績|衝刺|老闆|打拚|舊疾|舊傷|隱痛|病痛|暮色|殘年|清算|晚景|風燭|大拆|所剩|時日/, "對長輩要說得溫暖明亮，也不談拚事業"]];
 function fits(s, age) { const [, re, w] = AGEBAD.find(x => age <= x[0]), m = re && s.match(re); return m ? `${w}，不可以出現「${m[0]}」，換個說法` : ""; }
 export function wrong(text, given) {
   const f = facts(given), age = ageOf(given), kid = age <= 12, bad = [], seen = new Set();

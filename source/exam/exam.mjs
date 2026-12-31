@@ -14,7 +14,7 @@ async function say(messages, opt) {
 }
 async function ask(messages, { max, temp, fresh }) { // fresh：不要照抄題目和自己寫過的長句
   // 用串流收，免得讀題太久被當成斷線
-  const r = await fetch(URL_ + "/v1/chat/completions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages, max_tokens: max, temperature: temp, ...(fresh ? { dry_multiplier: fresh === 2 ? .8 : .6, dry_base: 1.75, dry_allowed_length: fresh === 2 ? 4 : 8, dry_penalty_last_n: 8192 } : {}), stream: true, return_progress: true, ...(process.env.SLOT ? { id_slot: +process.env.SLOT + (messages.length <= 2 ? 2 : 0) } : {}), cache_prompt: true, chat_template_kwargs: { enable_thinking: false } }) });
+  const r = await fetch(URL_ + "/v1/chat/completions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages, max_tokens: max, temperature: temp, ...(fresh ? { dry_multiplier: .6, dry_base: 1.75, dry_allowed_length: 8, dry_penalty_last_n: 8192 } : {}), stream: true, return_progress: true, ...(process.env.SLOT ? { id_slot: +process.env.SLOT + (messages.length <= 2 ? 2 : 0) } : {}), cache_prompt: true, chat_template_kwargs: { enable_thinking: false } }) });
   if (!r.ok) throw Error(await r.text());
   let buf = "", text = "", end = ""; const dec = new TextDecoder();
   for await (const c of r.body) { buf += dec.decode(c, { stream: true }); const ls = buf.split("\n"); buf = ls.pop(); for (const l of ls) if (l.startsWith("data: {")) { const x = JSON.parse(l.slice(6)).choices?.[0]; if (x?.delta?.content) { text += x.delta.content; toks++; } if (x?.finish_reason) end = x.finish_reason; } }

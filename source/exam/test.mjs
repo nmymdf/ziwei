@@ -19,7 +19,7 @@ await ok("流程照次第，認錯人就整篇重寫", async () => {
     if (q === M.root) return "根：因為怕倒下，所以總是先扛。\n本事：事情交給他就會有人收尾。\n代價：沒有人知道你累。\n命格：學會先開口。"; if (q.includes(M.read)) return "你把責任當成自己。\n根：因為怕倒下，所以總是先扛。\n命格：學著把肩上的東西分出去。"; const w = M.walk.find(x => x.q === q); if (w) return w.k === "命宮" ? "**命宮（起點）**：①你習慣先站出來。②二。③三。" : `${w.k}：\n①照你這樣的人，會先扛再說，第${M.walk.indexOf(w)}樣。②好。\n③別人看得到。`;
     const d = M.life.find(x => x.q === q); if (d) return `${d.k}：①學。②做成第${M.life.indexOf(d)}件。③卡。因為這樣。所以那樣。`; if (q.includes("打草稿")) return mv.keys.map(k => `${k}：你先把手上的事收好再說話。`).join("\n"); if (q.includes("讀這篇話，再回答一個選擇題")) return "3"; if (q.includes("只回一個號碼")) return judged++ ? q.match(/(\d)\. 因為怕倒下/)[1] : "0"; return "你總是最後一個關燈。破軍在田宅宮。明天早點睡。"; };
   const r = await E.readChart(say, M); assert.match(r.heart, /命宮：①你習慣先站出來/); assert.equal((r.heart.match(/田宅宮：/g) || []).length, 1);
-  const v = await E.writeView(say, r, M, mv); assert.equal(v.rewrites, 1); assert.equal(v.left, 0); assert.doesNotMatch(v.text, /破軍在田宅宮/); assert.ok(asks.some(q => q.includes("他的根是「因為怕倒下")));
+  const v = await E.writeView(say, r, M, mv); assert.equal(v.rewrites, 1); assert.equal(v.left, 0); assert.doesNotMatch(v.text, /破軍在田宅宮/); assert.ok(asks.some(q => q.includes("不要貼「因為怕倒下")));
 });
 await ok("走進各宮的稿子沒有星名，十二宮齊全", () => { for (const k of ["walk", "life"]) assert.doesNotMatch([M[k]].flat().map(x => x.q || x).join(), /紫微|天機|太陽|武曲|天同|廉貞|天府|太陰|貪狼|巨門|天相|天梁|七殺|破軍|文昌|擎羊|化忌/); E.PAL.forEach(p => assert.equal(M.walk.filter(w => w.k === p).length, 1)); });
 await ok("同星不同人：田宅一個一半一半、一個順多", () => { const t = k => E.view(birth(k), { kind: "palace", palace: "田宅宮" }).tests; assert.equal(t("1983-4-15_7_男").side, "順多"); assert.notEqual(t("p08").side, "順多"); });
@@ -32,5 +32,11 @@ await ok("因果說反、和先前相反，都要重寫", async () => {
 await ok("同一個說法貼在三宮以上抓得到", () => assert.deepEqual(E.worn({ 命宮: "把苦往肚裡吞", 財帛宮: "又把苦往肚裡吞", 官祿宮: "只好把苦往肚裡吞" }).map(x => x[0]), ["官祿宮"]));
 await ok("不替他編病痛和子女", () => { assert.ok(why("你的腰會痛。")); assert.ok(why("晚輩個個有成。")); });
 await ok("盤上看不出來的，題目要它老實說", () => { const v = E.view(man, { kind: "ask", question: "我買的彩券會不會中" }); assert.ok(v.tests.blind); assert.match(v.tell, /看不出來/); assert.ok(!E.view(man, { kind: "ask", question: "朋友找我合夥" }).tests.blind); });
+await ok("亂碼抓得到、好句子不誤抓", () => { assert.ok(E.babble("路是走的，夢本該輕盈，廣本無邊，暖本在身邊，清本在心裡，緩本在呼吸，簡本在自然，宏本在整體，亮本自足。")); assert.ok(!E.babble("你做事快，記性好，肯幫人，朋友多，可是一累就不說話。")); });
+await ok("照貼命格抓得到", () => { assert.deepEqual(E.pasted("你總是默默吞下委屈，朋友都知道。", "根：因為他怕吵，所以總是默默吞下委屈。"), ["總是默默吞下委屈"]); assert.equal(E.pasted("你說話慢。", "根：因為他怕吵。").length, 0); });
+await ok("同一句說兩次只留一次", () => assert.equal(E.once("最值得你放心的是你隨遇而安的本事。中間說別的事情。最值得你放心的，是你隨遇而安的本事。"), "最值得你放心的是你隨遇而安的本事。中間說別的事情。"));
+await ok("回頭對：抄得出相反的那句才算", async () => { const t = "你花錢很省。你朋友不多。"; assert.equal((await E.recheck(async () => "無", t, ["錢留不住"])).length, 0); assert.equal((await E.recheck(async () => "這句是它自己編的話", t, ["錢留不住"])).length, 0); });
+await ok("問事先看最有關的宮", () => { const l = q => E.view(girl2, { kind: "ask", question: q }).tests.look[0], girl2 = birth("p08"); assert.equal(l("我跟室友處不來，該不該搬出去住"), "兄弟宮"); assert.equal(l("朋友找我合夥開店"), "兄弟宮"); assert.equal(l("兒子想跟我借錢買房"), "財帛宮"); });
+await ok("草稿的方向由程式寫死", () => { const v = E.view(birth("p08"), { kind: "palace", palace: "田宅宮" }); assert.match(v.sheet, /「家」不順，接著拖累「做事」/); });
 await ok("一百二十張盤、每個窗口都算得出來", () => { let c = 0; for (let i = 0; i < 120; i++) { const b = { date: `${1940 + (i * 7) % 82}-${1 + i % 12}-${1 + (i * 5) % 28}`, hour: i % 12, gender: i % 2 ? "男" : "女", when: "2026-12-30" }, o = E.open(b); assert.doesNotMatch(o.chart, /undefined|NaN/); for (const v of [{ kind: "palace", palace: E.PAL[i % 12] }, { kind: "decadal" }, { kind: "age" }, { kind: "yearly" }, { kind: "monthly" }, { kind: "daily" }, { kind: "ask", question: "我適合搬家嗎" }]) { assert.doesNotMatch(E.view(b, v).focus, /undefined|NaN/, b.date + v.kind); c++; } } assert.equal(c, 840); });
 console.log(`通過 ${n} 項`);
