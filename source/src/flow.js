@@ -155,6 +155,8 @@ export function pasted(text, soul) {
   for (const c of soul.replace(/^.{2}：/gm, "\n").split(/[^\u4e00-\u9fff]+/)) for (let i = 0; i + 5 <= c.length; i++) if (t.includes(c.slice(i, i + 5))) { let n = 5; while (i + n < c.length && t.includes(c.slice(i, i + n + 1))) n++; out.push(c.slice(i, i + n)); i += n - 1; }
   return [...new Set(out)];
 }
+// 草稿照唸題目：連著六個字和題目一樣，或把「在外面」「那邊先不順」這種記號搬出來
+export const parrot = (v, ask) => { const t = v.replace(/^[^：]{1,6}：/, ""), a = ask.replace(/^[^：]{1,6}：/, "").split(/[^\u4e00-\u9fff]+/); return /那邊先不順|照結論|照這個方向|條件要訂在|自己跟自己繞|好處在|心事在|一生順多|難多|盤上合起來/.test(t) || a.some(c => { for (let i = 0; i + 8 <= c.length; i++) if (t.includes(c.slice(i, i + 8))) return true; return false; }); };
 // 亂碼：一串短短的詞排排站，或同一個字反覆當句頭句尾
 export const babble = t => /(?:[^，。、！？\n]{1,7}[，、]){9,}/.test(t) || (t.match(/[^。！？\n]+/g) || []).some(s => { const c = s.split(/[，、]/), m = {}; return c.length > 6 && c.some(x => { const k = x.trim().slice(1, 2); return k && (m[k] = (m[k] || 0) + 1) > 4; }); });
 // 同一句說兩次（結尾常這樣），留前面那次
@@ -185,7 +187,7 @@ export async function writeView(say, { base, heart, said = [] }, open, view, log
       const no = view.keys.filter(k => !o[k]);
       o = { ...o, ...read(fixAge(await say([...m, ...(t ? [{ role: "assistant", content: list(view.keys, o) || "（想一想）" }, { role: "user", content: `${why}只寫這幾行，每行用格子的名字開頭：\n${no.map(k => (view.sheet.match(new RegExp(`^${k}：.*$`, "m")) || [k])[0]).join("\n")}` }] : [])], { max: 1200, temp: .6 + t * .1, fresh: true }), given)) };
       for (const [k, v] of Object.entries(o)) if (babble(v) || v.length < k.length + 10) delete o[k]; // 第 9 輪的亂碼就是從草稿開始亂的，文章只是照著唸
-      const bad = Object.entries(o).filter(([, v]) => pasted(v, soul).length); why = bad.length ? `「${pasted(bad.map(x => x[1]).join("。"), soul).slice(0, 5).join("」「")}」是在貼命格，不是在推。換成他在這件事上真的會做的事。` : "";
+      const bad = Object.entries(o).filter(([, v]) => pasted(v, soul).length), echo = Object.entries(o).filter(([k, v]) => parrot(v, (view.sheet.match(new RegExp(`^${k}：.*$`, "m")) || [""])[0])).filter(x => !bad.includes(x)); why = (bad.length ? `「${pasted(bad.map(x => x[1]).join("。"), soul).slice(0, 5).join("」「")}」是在貼命格，不是在推。換成他在這件事上真的會做的事。` : "") + (echo.length ? `${echo.map(x => `「${x[0]}」`).join("")}照唸了題目的話。題目是給你方向，要換成當面說得出口的一件事。` : ""); bad.push(...echo);
       if (t < 2) for (const [k] of bad) delete o[k];
       if (view.keys.every(k => o[k])) break;
     }

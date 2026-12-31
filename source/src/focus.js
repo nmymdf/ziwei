@@ -58,7 +58,7 @@ export function tests(a, o) { // 寫完要對的事實
   if (o.kind === "ask") { const h = hits(o, a)[0]; return h ? { ...T0, nature: nature(a, idx(h)), look: hits(o, a), causes: causes(a, idx(h)).filter(c => c.includes(SIDE[h])) } : T0; }
   const k = o.kind, me = k === "age" ? has(a, o.hz.age.mutagen[3]) : ji(k), others = [nat.find(h => h.hua === "忌").idx, ...["decadal", "yearly"].filter(x => x !== k).map(ji)].filter(x => x !== me);
   const lu = o.hz[k].mutagen[0], l = has(a, lu), i = k === "age" ? o.hz.age.index : o.hz[k].palaceNames.indexOf("命宮");
-  return { ...T0, nature: nature(a, i), causes: causes(a, me).filter(c => c.includes(s(me))).slice(0, 2), glad: { when: T[k], right: s(l), other: [...new Set([nat.find(h => h.hua === "祿").idx, ...["decadal", "yearly"].filter(x => x !== k).map(x => has(a, o.hz[x].mutagen[0]))].filter(x => x !== l).map(s))] }, fresh: { when: T[k], right: s(me), other: [...new Set(others.map(s))] } };
+  return { ...T0, nature: nature(a, i), causes: causes(a, me).filter(c => c[0] === s(me)).slice(0, 1), glad: { when: T[k], right: s(l), other: [...new Set([nat.find(h => h.hua === "祿").idx, ...["decadal", "yearly"].filter(x => x !== k).map(x => has(a, o.hz[x].mutagen[0]))].filter(x => x !== l).map(s))] }, fresh: { when: T[k], right: s(me), other: [...new Set(others.map(s))] } };
 }
 // 他開口問事：先給整個人現在走到哪裡，再列出問題碰到的宮位。問得很廣或猜不出來，就只給整個人
 const ABOUT = [["夫妻宮", /感情|婚|伴|對象|愛|桃花|另一半|結婚|交往|分手|先生|太太|老公|老婆/], ["官祿宮", /工作|事業|上班|換工|職|升|考試|讀書|功課|學業|科系|創業|退休/], ["財帛宮", /錢|財|收入|賺|存|花費|投資|債/], ["田宅宮", /房|家裡|搬|買屋|住|不動產/], ["子女宮", /孩子|小孩|子女|兒子|女兒|晚輩|懷孕|生育/], ["疾厄宮", /身體|健康|累|睡|病/], ["父母宮", /父|母|爸|媽|長輩|上司|主管|老闆/], ["兄弟宮", /兄|弟|姊|妹|手足|合夥/], ["僕役宮", /朋友|同事|同學|人際|人緣|部屬|客戶/], ["遷移宮", /出國|出外|外地|旅行|搬到|移民|異鄉/], ["福德宮", /煩|心情|快樂|開心|焦慮|不安|孤單|心裡|意義/]];
