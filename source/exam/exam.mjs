@@ -33,5 +33,5 @@ for (const it of (items || "").split(",").filter(Boolean)) {
   const [kind, x] = it.split(":"), t = Date.now(); log("窗口", it);
   const v = kind === "natal" ? { focus: "", ask: open.natal } : E.view(b, { kind, ...(kind === "palace" ? { palace: x } : kind === "ask" ? { question: x } : {}) });
   const r = await E.writeView(say, read, open, v, log, model);
-  fs.writeFileSync(path.join(dir, `${who}_${(x || kind).slice(0, 14)}.txt`), r.text); read.said = [...read.said.filter(s => s.name !== (x || kind)), { name: x || kind, gist: r.gist }]; fs.writeFileSync(sf, JSON.stringify(read.said)); console.log(`${who} ${it} ${sec(t)}秒 ${r.words}字 重寫${r.rewrites} 剩錯${r.left} 不合${r.no.length}`);
+  fs.writeFileSync(path.join(dir, `${who}_${(x || kind).slice(0, 14)}.txt`), r.text); read.said = [...read.said.filter(s => s.name !== (x || kind)), { name: x || kind, gist: r.gist, text: r.text }]; fs.writeFileSync(sf, JSON.stringify(read.said)); console.log(`${who} ${it} ${sec(t)}秒 ${r.words}字 重寫${r.rewrites} 剩錯${r.left} 不合${r.no.length}`);
 }

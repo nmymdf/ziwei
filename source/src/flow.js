@@ -173,13 +173,17 @@ export function stale(text, notes) {
 const TAIL = /真正的[^，。]{1,12}(不是|不在)[^。]{2,40}(而是|而在)|允許自己|放過自己|慢慢來就好|那根弦|緊繃的弦|不完美|試著|願你/;
 // 混進外國字、算式符號的那一句
 const alien = t => sentences(t).filter(s => FOREIGN.test(s)).map(s => ({ s, why: `夾了外文或符號「${s.match(FOREIGN)[0]}」，整句改成通順的中文` }));
+// 帶去開口的只有「他是怎樣的人」。心得最後那段「怎樣就會變好」和命格那一句不帶：帶了，問什麼都會勸同一句
+export const person = heart => { const ps = heart.split("【他走進十二宮】")[0].replace("【這個人】", "").trim().split(/\n\n+/), i = ps.findIndex(p => /^根[：:]/.test(p)); if (i > 3) ps.splice(i - 1, 1); return ps.join("\n\n").replace(/\n命格[：:][^\n]*/, ""); };
+// 和先前幾篇一樣的說法（連著七個字），同一個人不可以篇篇同一套話
+export const shared = (t, old) => { const out = [], o = old.replace(/[^\u4e00-\u9fff]+/g, "|"); for (const c of t.split(/[^\u4e00-\u9fff]+/)) for (let i = 0; i + 7 <= c.length; i++) if (o.includes(c.slice(i, i + 7))) { let n = 7; while (i + n < c.length && o.includes(c.slice(i, i + n + 1))) n++; out.push(c.slice(i, i + n)); i += n - 1; } return [...new Set(out)]; };
 // 先看見、再開口（看 scene.js）：同一段對話裡，先寫他的時刻，再抬頭說給他聽
 export async function writeScene(say, { heart, said = [] }, open, view, log, model) {
-  const past = said.flatMap(x => x.gist), given = open.chart + "\n\n" + view.focus, me = heart.split("【他走進十二宮】")[0].replace("【這個人】", "").trim(), easy = (view.tests || {}).side === "順多", u = c => ({ role: "user", content: c }), a = c => ({ role: "assistant", content: c });
+  const past = said.flatMap(x => x.gist), given = open.chart + "\n\n" + view.focus, me = person(heart), easy = (view.tests || {}).side === "順多", u = c => ({ role: "user", content: c }), a = c => ({ role: "assistant", content: c });
   const known = linked(heart, view.focus).replace(/^.*：\n/, "").trim(), m = [{ role: "system", content: MASTER }, u(`【你看懂的這個人】\n${me}\n\n${view.q ? `他開口問你：「${view.q}」\n\n` : ""}${seeText(view.rows, known)}`)];
-  const core = open.core.lines.join("\n"), sweet = (core.match(/甜頭在「([^」]+)」/) || [])[1] || "", knot = (core.match(/放不下的在「([^」]+)」/) || [])[1] || "", hard = (view.tests || {}).side === "難多", about = x => view.rows[0][1].includes(`「${x}」`) || view.topic.includes(x) || (view.q || "").includes(x);
+  const core = open.core.lines.join("\n"), sweet = (core.match(/甜頭在「([^」]+)」/) || [])[1] || "", knot = (core.match(/放不下的在「([^」]+)」/) || [])[1] || "", hard = (view.tests || {}).side === "難多", about = x => view.rows.some(r => /^(判斷|關鍵|重點|先看|這十年|今年|這個月|這一天|心境)$/.test(r[0]) && r[1].includes(`「${x}」`)) || view.topic.includes(x) || (view.q || "").includes(x);
   let see = fixAge(await say(m, { max: 1100, temp: .8 }), given).replace(/^[\s\S]*?(?=^\s*1[.、])/m, ""); log("看見", see);
-  m.push(a(see), u(SPEAK({ ...view, easy, hard, sweet: about(sweet) ? "" : sweet }) + (past.length ? `\n你先前勸過他（不要相反，也不要再說同一個勸告，更不要提起「以前說過」）：${past.filter(x => x.startsWith("勸")).slice(-5).join("；")}` : "")));
+  m.push(a(see), u(SPEAK({ ...view, easy, hard, knot: about(knot) ? "" : knot, sweet: about(sweet) ? "" : sweet }) + (past.length ? `\n你先前勸過他（不要相反，也不要再說同一個勸告，更不要提起「以前說過」）：${past.filter(x => x.startsWith("勸")).slice(-5).join("；")}` : "")));
   let text = "", best = null, tries = 0, more = "";
   for (; ; tries++) {
     text = once(bare(fixAge(await say([...m, ...(more ? [a(text), u(more)] : [])], { max: 1300, temp: .8 }), given), []));
@@ -187,7 +191,8 @@ export async function writeScene(say, { heart, said = [] }, open, view, log, mod
     if (tic.length > model.ticMax) no.push(`套話太多（${[...new Set(tic)].slice(0, 6).join("、")}），換成他這個人會做的事、會說的話`);
     const heavy = text.match(HEAVY) || [], worn = knot.length < 4 && !about(knot) ? text.split(knot).length - 1 : 0; // 一生的心事不可以每一篇都講到底
     if (heavy.length > 3) no.push(`話說得太重（${[...new Set(heavy)].join("、")}），換成讓人坐得住的說法`);
-    if (worn > 4) no.push(`「${knot}」說了${worn}次，蓋過了他問的事。整篇只在一個地方說，其餘換成這件事自己的情形`);
+    if (worn > 2) no.push(`「${knot}」說了${worn}次，蓋過了他問的事。整篇只在一個地方說，其餘換成這件事自己的情形`);
+    const used = shared(text, said.map(x => x.text || "").join("\n")); if (used.length > 2) no.push(`「${used.slice(0, 5).join("」「")}」在別篇說過了，這一篇換別的道理和勸告`);
     const score = no.length + bad.length / 2; log("對照", `${no.length ? `不合 ${no.length} 條：${no.join("；")}` : "和盤、和前面說的都合"}${bad.length ? `（事實錯 ${bad.length} 句：${bad.map(b => b.why).join("；")}）` : ""}`);
     if (!best || score < best.score) best = { text, score, no };
     if (!no.length && bad.length < 4 || tries > 0) break;
