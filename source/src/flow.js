@@ -155,12 +155,14 @@ export async function against(say, text, view, said) {
   for (const [x, y] of t.helps || []) if (await ask(PICK.help(x, y)) === 2) out.push(`好處說成壞處了：「${x}」是在幫「${y}」，不是在耗它（用生活的話說，不要照念）`);
   if (t.nature && /天生|生來|你這個人|本性|骨子裡/.test(text) && await ask(PICK.nature(...t.nature)) === 2) out.push(`把到了這裡才有的樣子說成他的本性了。他的本性是「${t.nature[0]}」；「${t.nature[1]}」是他碰到這件事才變的樣子，不要說成「天生」「生來」`);
   if (t.glad) { const { when, right, other } = t.glad, l = [right, ...other].sort(), n = await ask(`這篇話說，${when}才來的好處，主要落在哪一面？\n${[...l, "沒有說"].map((x, k) => `${k + 1}. ${x}`).join("\n")}`); if (l[n - 1] !== right) out.push(l[n - 1] ? `層次混了：${when}才來的好處在「${right}」，不在「${l[n - 1]}」` : `漏了：${when}才來的好處在「${right}」，要說到`); }
+  if (/你(?:以前|從前|過去|先前|上次)(?:常|總|也|就)?(?:說|講|提)/.test(text)) out.push("他以前說過什麼，你不知道，不可以編；那一句拿掉");
+  if (!view.q && /這一次，你之所以|這件事卡住|卡住的這個細節|這件事目前/.test(text)) out.push("沒有人問某一件事，不可以憑空說有一件事卡住；說他一向怎麼樣、往後怎麼走");
   if (/過去勸|先前勸|以前勸|草稿|本子/.test(text)) out.push("把自己的筆記說出口了，只說他的事");
   if (t.fresh) { const { when, right, other } = t.fresh, l = [right, ...other].sort(), n = await ask(`這篇話說，${when}才來的心事，主要落在哪一面？\n${[...l, "沒有說"].map((x, k) => `${k + 1}. ${x}`).join("\n")}`); if (l[n - 1] && l[n - 1] !== right) out.push(`層次混了：${when}才來的心事在「${right}」，不在「${l[n - 1]}」（那是別的時候就有的）`); }
   if (t.natal) for (const s of text.match(/[^。！？\n]+/g) || []) if (/生來|天生|與生俱來/.test(s)) for (const h of s.match(new RegExp(`(?:${STAR.source.split("|化")[0]})化[祿權科忌]`, "g")) || []) if (!t.natal.includes(h)) out.push(`層次混了：${h}不是生來就有的`);
   if (t.blind && !/看不出|看不到|說不準|沒辦法告訴/.test(text.slice(0, 90))) out.push("第一句沒有老實說「這個盤上看不出來」");
   if (view.keys && view.keys.includes("結論") && t.yes && !(t.musts || []).some(x => /條件|才輪到/.test(x)) && await ask(PICK.way) === 2) out.push("結論和做法打架：做法要照結論走，同一個方向");
-  for (const x of said) if (await ask(PICK.clash(x)) === 2) out.push(`和你先前勸他的「${x}」相反，要說得合起來`);
+  for (const x of said) if (await ask(PICK.clash(x)) === 2) out.push(`這篇的勸法和「${x}」相反，改成同一個方向（直接說現在怎麼做，不可以提起以前說過什麼）`);
   return out;
 }
 // 拿整個人回頭對一次：這一面的心得、相連那一面、他的本事。回傳 [{s, why}]
@@ -219,7 +221,7 @@ export async function writeScene(say, { heart, said = [] }, open, view, log, mod
     const bad = [...wrong(text, given), ...alien(text)], no = [...await against(say, text, view, past.filter(x => x.startsWith("勸")).slice(-6)), ...stale(text, heart + view.focus)], tic = (text.match(model.tics) || []);
     if (tic.length > model.ticMax) no.push(`套話太多（${[...new Set(tic)].slice(0, 6).join("、")}），換成他這個人會做的事、會說的話`);
     no.push(...await settled(say, text, view.tests));
-    if (view.rows.some(r => r[0] === "心結")) no.push(...await quarrel(say, text), ...await landing(say, text, view));
+    if (view.rows.some(r => r[0] === "心結")) no.push(...await quarrel(say, text), ...(view.q ? await landing(say, text, view) : []));
     const off = stray(text, view.rows, view.topic, view.q, sweet), flat = text.match(CLICHE) || [];
     if (off.length) no.push(`離題了：一直說到${off.map(x => `「${x}」`).join("")}，把那些句子換成${view.topic}自己的事`);
     if (flat.length > 4) no.push(`換誰都能用的句子太多（${[...new Set(flat)].join("、")}），換成只有他才會做的事`);
