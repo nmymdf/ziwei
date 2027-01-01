@@ -7,6 +7,7 @@
 > - **第 11 輪小考停在一半（Archie 12/31 說先休息一下），等他說繼續才接著做**；做到哪裡、接下來做什麼，寫在 `docs/學成檢查.md`。
 > - 考試改用 `source/exam/exam.mjs`、測試用 `npm test`；舊的 `two.py`、`chk.py`、`fx.py`、`real_v1.py` 只留作紀錄，不能再跑。
 > - **2027-01-01 Archie 決定不用千問，改用 Google Gemma 重新練，取代第 11 輪。** 下面第三節第 16–18 條的千問已過時。26B 和 12B 選哪個還沒定，等他的電腦測速。新教法「先看見，再開口」在 `source/src/scene.js`，模型自己的設定在 `model.js`；結果在 `docs/學成檢查.md` 最後。選模型要先跟他講明來源。
+> - **Gemma 第 4 輪考完**（36 歲 16→19、55 歲 15→21，滿分 30，仍未學成）：實事答案和進退改由程式先定，在 `source/src/facts.js`。第 5 輪要改的三點在 `docs/學成檢查.md` 最後。
 > - AI 除了寫各宮各時段，也要能**針對這張盤回答問題**（不是閒聊）。
 > - 不要請他逐句挑好壞，也不要請他重講要求。
 > - 考試機要允許 huggingface.co 和 us.aws.cdn.hf.co。llama-server 在這種 4 核心雲端用 `GGML_NATIVE=ON` 編，開 3 個 slot、`--cache-ram 0`，不然記憶體會爆。給 Archie 的版本仍要 `GGML_NATIVE=OFF`。
