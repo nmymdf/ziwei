@@ -1,6 +1,6 @@
 // 命格：把十二宮當成一個人來看。這裡只算「關係」，不解釋任何一顆星。
 // 四組三合是一個人的四股氣；忌轉忌是心事怎麼一路走、最後歸到哪裡；祿轉忌是得來的往哪裡去。
-import { m12, pn, has, cell } from "./brief.js";
+import { facts } from "./facts.js"; import { m12, pn, has, cell } from "./brief.js";
 import { natalHua } from "./analyze.js";
 const HUAS = ["祿", "權", "科", "忌"];
 const STEM = { 甲: "廉貞破軍武曲太陽", 乙: "天機天梁紫微太陰", 丙: "天同天機文昌廉貞", 丁: "太陰天同天機巨門", 戊: "貪狼太陰右弼天機", 己: "武曲貪狼天梁文曲", 庚: "太陽武曲太陰天同", 辛: "巨門太陽文曲文昌", 壬: "天梁紫微左輔武曲", 癸: "破軍巨門太陰貪狼" };
@@ -121,7 +121,7 @@ export const real = (n, age) => age <= 22 && YOUNG[n] || REAL[n];
 export function palms(a, age) { // 十二宮，照四股氣一宮一宮走 → [{k, g, q, no}]；no：筆記裡的話，照抄就不算數
   const life = at(a, "命宮"), k = knots(a), say = i => SIDE[pn(a.palaces[i])];
   return FOUR.flatMap(([x, y, z, w], g) => [x, y, z].map(n => { const i = at(a, n), ji = jiTo(a, i), s = scale(a, i), clean = t => t.replace(/[^、；]{1,4}宮/g, m => SIDE[m] || m).replace(new RegExp(Object.keys(SIDE).join("|"), "g"), m => SIDE[m]);
-    return { k: n, g, v: s.v, no: [...s.got, ...s.paid].flatMap(t => clean(t).split(/[、，；「」]/)).filter(t => t.length > 3 && !Object.values(SIDE).includes(t)), q: `現在走到「${n}」（${w.split("：")[0]}的一面）。\n三個問題：${real(n, age).split("？").slice(0, 3).map((t, z) => "①②③"[z] + t + "？").join("")}\n這裡${s.v}，${HOWSAY[s.v]}。\n你的筆記（只給你想，不可以照抄，用來回答上面三個問題）：得的是${clean(s.got.join("；")) || "沒有特別的助力"}；付的是${clean(s.paid.join("；")) || "沒有特別的難處"}。他在這裡的姿勢：${feel(a, i)}。\n牽動：${ji === i ? "這裡的心事走不出去，自己繞" : `這裡沒處理好，接著受影響的是「${say(ji)}」`}；這裡順了，得好處的是「${say(luTo(a, i))}」。${i !== life && k[0].loop.includes(i) ? "全盤的心事最後會回到這裡。" : ""}\n只寫一行，用「${n}：」開頭。` }; }));
+    return { k: n, g, v: s.v, no: [...s.got, ...s.paid].flatMap(t => clean(t).split(/[、，；「」]/)).filter(t => t.length > 3 && !Object.values(SIDE).includes(t)), q: `現在走到「${n}」（${w.split("：")[0]}的一面）。\n三個問題：${real(n, age).split("？").slice(0, 3).map((t, z) => "①②③"[z] + t + "？").join("")}${age > 22 ? `\n盤上定的答案（照這個意思說，換成他會做的事）：${facts(a, n).map((t, z) => "①②③"[z] + t).join("；")}。` : ""}\n這裡${s.v}，${HOWSAY[s.v]}。\n你的筆記（只給你想，不可以照抄，用來回答上面三個問題）：得的是${clean(s.got.join("；")) || "沒有特別的助力"}；付的是${clean(s.paid.join("；")) || "沒有特別的難處"}。他在這裡的姿勢：${feel(a, i)}。\n牽動：${ji === i ? "這裡的心事走不出去，自己繞" : `這裡沒處理好，接著受影響的是「${say(ji)}」`}；這裡順了，得好處的是「${say(luTo(a, i))}」。${i !== life && k[0].loop.includes(i) ? "全盤的心事最後會回到這裡。" : ""}\n只寫一行，用「${n}：」開頭。` }; }));
 }
 // 每個大限：這十年順不順，由那一宮的底子加上這十年的祿忌來定，不是每一季都在受苦
 const STAGE = [[12, "上學、玩伴、跟爸媽"], [22, "讀書、朋友、第一次喜歡人"], [32, "找事做、離家、談感情"], [42, "在外面站穩、養家或養自己、帶人"], [52, "取捨、身體開始提醒、換不換跑道"], [65, "交棒、修補、過自己的日子"], [200, "身體、清閒、和家人晚輩怎麼相處"]];

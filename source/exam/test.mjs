@@ -45,4 +45,7 @@ await ok("每篇都從這個人走進來，問事有關鍵", () => { const v = E
 await ok("他問到的人不算編造", () => { const v = E.view(birth("p72"), { kind: "ask", question: "兒子想跟我借錢買房，我該不該答應" }), g = E.open(birth("p72")).chart + "\n\n" + v.focus; assert.equal(E.wrong("你兒子開口，你心裡先慌。", g).length, 0); assert.equal(E.wrong("你太太會先開口。", g).length, 1); });
 await ok("草稿照唸題目抓得到", () => { assert.ok(E.parrot("來：因為「在外面」那邊先不順，才拖累到錢。", "來：（「在外面」那邊先不順，才拖累到「錢」。）")); assert.ok(!E.parrot("來：在外頭碰了壁，回來就把錢包看得更緊。", "來：（「在外面」那邊先不順，才拖累到「錢」。）")); });
 await ok("停三歲改成停三秒", () => assert.equal(E.fixAge("先停三歲，再說。你今年三十歲。", "虛歲 36"), "先停三秒，再說。你今年三十六歲。"));
+await ok("實事的答案由盤先定，看盤和寫文章用同一份", () => { const v = E.view(birth("p91"), { kind: "palace", palace: "田宅宮" }), t = v.rows.find(r => r[0] === "事一")[1].match(/盤上定的答案：([^。]+)/)[1]; assert.ok(E.open(birth("p91")).walk.find(w => w.k.includes("田宅")).q.includes(t)); });
+await ok("今年進退由盤定，問事和它合得起來，借錢有尺度", () => { for (const p of ["p72", "p91", "p49"]) { const y = E.view(birth(p), { kind: "yearly" }).rows.find(r => r[0] === "該怎麼走")[1].match(/盤上定的：(.+?)。照這個說/)[1], q = E.view(birth(p), { kind: "ask", question: "朋友要跟我借錢，該不該借" }).rows.find(r => r[0] === "結論")[1]; assert.ok(q.includes(y)); assert.match(q, /錢的尺度/); } });
+await ok("叫人冒進抓得到，勸人不加碼不算", () => { assert.ok(E.RASH.test("現在就是最好的時機")); assert.ok(E.RASH.test("你就放膽去投")); assert.ok(!E.RASH.test("錢上不冒進、不加碼，也不要放膽去投")); });
 console.log(`通過 ${n} 項`);
