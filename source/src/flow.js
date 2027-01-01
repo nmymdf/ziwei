@@ -215,7 +215,7 @@ export async function writeScene(say, { heart, said = [] }, open, view, log, mod
     const used = shared(text, said.map(x => x.text || "").join("\n")); if (used.length > 2) no.push(`「${used.slice(0, 5).join("」「")}」在別篇說過了，這一篇換別的道理和勸告`);
     const score = no.length + bad.length / 2; log("對照", `${no.length ? `不合 ${no.length} 條：${no.join("；")}` : "和盤、和前面說的都合"}${bad.length ? `（事實錯 ${bad.length} 句：${bad.map(b => b.why).join("；")}）` : ""}`);
     if (!best || score < best.score) best = { text, score, no };
-    if (!no.length && bad.length < 4 || tries > 0) break;
+    if (!no.length && bad.length < 4 || tries >= (model.rewrite ?? 1)) break;
     more = `整篇大致留著，只有這幾處要改：\n${[...no, ...bad.slice(0, 4).map(b => b.why)].map(x => "・" + x).join("\n")}\n改好以後從頭到尾再說一次。還是只說${view.topic}，用你剛才看到的那些時刻；不要改成講他的一生，不要換成講道理。`;
   }
   text = best.text;

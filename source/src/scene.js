@@ -58,8 +58,8 @@ ${who}`;
 // 說得太重、傷到人的話：他是來問事的，不是來挨罵的
 export const HEAVY = /崩潰|垮掉|垮了|崩塌|死穴|拿命|賣命|疑神疑鬼|各懷鬼胎|毀掉|毀了|栽跟頭|惡性循環|最大的坎|致命|心力交瘁|支離破碎/g;
 // 叫人冒進的話：進退由盤定，錢的事尤其不可以
-const PUSH = /放手去做|大方地?去做|儘管去|放膽|加碼|大膽|豁出去|最好的?時機/, NOT = /不|別|沒|勿|少/;
-export const RASH = { find: t => (t.match(/[^，。！？；\n]+/g) || []).filter(x => PUSH.test(x) && !NOT.test(x.split(PUSH)[0])).map(x => x.match(PUSH)[0])[0] || "", test: t => !!RASH.find(t) };
+const PUSH = /放手去做|大方地?去做|儘管去|放膽|加碼|大膽|豁出去|最好的?時機/, NOT = /不|別|沒|勿|少|如果|要是|若|衝動|一旦/;
+export const RASH = { find: t => (t.match(/[^。！？；\n]+/g) || []).filter(x => PUSH.test(x) && !NOT.test(x.split(PUSH)[0])).map(x => x.match(PUSH)[0])[0] || "", test: t => !!RASH.find(t) };
 // 開口時只帶這個人的本性和這一面。整份心得帶著走，說什麼都會繞回一生的甜頭和心事
 export const only = (me, allow) => { const no = Object.keys(WORDS).filter(k => !allow.includes(k)); return me.split("\n").map(l => (l.match(/[^。！？]+[。！？]?/g) || []).filter(x => !no.some(k => WORDS[k].test(x))).join("")).filter(Boolean).join("\n"); };
 const WORDS = { 手足和同伴: /手足|同伴|兄弟|同儕/, 晚輩和作品: /晚輩|後輩|作品/, 身體: /身體|身子|勞累|疲憊|精疲力竭|精氣神/, 長輩和上司: /長輩|上司|貴人|提攜/, 朋友和眾人: /朋友|人脈|應酬/, 錢: /錢|財/ };
