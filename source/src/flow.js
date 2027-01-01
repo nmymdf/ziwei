@@ -187,6 +187,8 @@ export const shared = (t, old) => { const out = [], o = old.replace(/[^\u4e00-\u
 const allowed = view => [...new Set([...(view.rows.filter(r => r[0] !== "一生").map(r => r[1]).join("") + view.topic).matchAll(/「([^」]+)」/g)].map(x => x[1]))];
 export const mine = (heart, view) => { const ps = person(heart).split(/\n\n+/), nature = (ps[0].match(/他的本性：[^；。]+(?:；[^；。]{1,8}(?=[；。]))*/) || [""])[0]; return [nature, only(ps.slice(1, 2).join("\n"), allowed(view))].filter(Boolean).join("\n\n"); };
 const own = (known, view) => view.kind === "palace" ? known.split("\n").slice(0, 1).join("") : known;
+// 伴侶是男是女盤上看不出來，一律說「對方」
+export const mate = t => t.replace(/[他她](?!們)/g, "對方").replace(/對方(?:對方)+/g, "對方");
 // 先看見、再開口（看 scene.js）：同一段對話裡，先寫他的時刻，再抬頭說給他聽
 export async function writeScene(say, { heart, said = [] }, open, view, log, model) {
   const past = said.flatMap(x => x.gist), given = open.chart + "\n\n" + view.focus, me = mine(heart, view), easy = (view.tests || {}).side === "順多", u = c => ({ role: "user", content: c }), a = c => ({ role: "assistant", content: c });
@@ -220,7 +222,7 @@ export async function writeScene(say, { heart, said = [] }, open, view, log, mod
   for (const s of sentences(text).filter(s => s.match(HEAVY))) text = await mend(say, text, { s, why: `「${s.match(HEAVY)[0]}」說得太重，意思留著，換成讓人坐得住的說法`, soft: true }, given, log);
   for (const b of [...wrong(text, given), ...alien(text)]) text = await mend(say, text, b, given, log);
   for (const b of [...wrong(text, given), ...alien(text)]) { log("拿掉", b.why + "\n  " + b.s); text = drop(text, b.s); }
-  text = once(text);
+  text = once(text); if (((view.tests || {}).look || [])[0] === "夫妻宮" && view.kind === "palace") text = mate(text);
   const g = await say([u(`${text}\n\n${GIST}`)], { max: 200, temp: .2 }), gist = ["得", "付", "勸"].map(k => row(g, k)).filter(Boolean); log("判斷", gist.join("；"));
   return { text, gist, rewrites: tries, no: best.no, left: wrong(text, given).length, words: (text.match(/[\u4e00-\u9fff]/g) || []).length };
 }
