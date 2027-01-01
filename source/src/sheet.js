@@ -1,7 +1,7 @@
 // 草稿的格子由這張盤長出來：方向（誰拖累誰）、層次（一生、這十年、今年）、順多難多，程式先寫死，AI 只填「會看到什麼事」。
 // 第 9 輪讓 AI 自己寫牽動，方向會倒、別宮的話會跑進來，所以不再讓它決定方向。
 import { m12, pn, has } from "./brief.js"; import { YESNO } from "./focus.js"; import { natalHua } from "./analyze.js";
-import { facts, stance, cond, LEND, LEND_HOW } from "./facts.js"; import { jiTo, luTo, at, scale, real, feel, SIDE } from "./whole.js";
+import { rootTo } from "./root.js"; import { facts, stance, cond, LEND, LEND_HOW } from "./facts.js"; import { jiTo, luTo, at, scale, real, feel, SIDE } from "./whole.js";
 const s = (a, i) => `「${SIDE[pn(a.palaces[i])]}」`, SELF = "他這樣的人";
 const from = (a, i, f) => a.palaces.map((p, j) => j).filter(j => j !== i && f(a, j) === i);
 // 一宮在哪幾個大限會動：正在走的一定要說，再來是還沒到的
@@ -39,7 +39,7 @@ export function rows(a, o, hits, blind) { // → [[格名, 要填什麼]]
     out.push(["留意", v === "順多" ? "這份福氣怎麼樣會漏掉，怎麼守住" : "最該留意的一件實事，怎麼做就不吃虧"]);
   } else if (o.kind === "ask") {
     const h = hits.length ? hits.map(n => at(a, n)) : [at(a, "命宮"), a.palaces.findIndex(p => p.isBodyPalace)], hz = o.hz, now = k => [has(a, hz[k].mutagen[0]), has(a, hz[k].mutagen[3])];
-    const key = keyOf(a, [...new Set(h)].slice(0, 3), hz), year = stance(a, hz, "yearly"), cash = /借|投資|合夥|買|擔保|保人|入股|創業/.test(o.question), yes = YESNO.test(o.question), lend = LEND.test(o.question); if (year.w === "守" && key.lean === "可以去做") key.lean = "可以，但是今年宜守，只先小小試一步，不全押上去"; const lean = /^可以，但是有條件/.test(key.lean) ? "可以動，但是要先等到一個條件" : /^不急/.test(key.lean) ? "現在先不動，等到一個條件再說" : key.lean;
+    const key = keyOf(a, [...new Set(h)].slice(0, 3), hz), year = stance(a, hz, "yearly"), cash = /借|投資|合夥|買|擔保|保人|入股|創業/.test(o.question), yes = YESNO.test(o.question), lend = LEND.test(o.question); if (year.w === "守" && key.lean === "可以去做") key.lean = "可以，但是今年宜守，只先小小試一步，不全押上去"; if (key.lean === "可以去做" && !lend && (cash || /開店|開一家|開一間|小店|加盟/.test(o.question))) key.lean = "可以，但是有條件"; /* 動到本錢的事，再順也要先試 */ const lean = /^可以，但是有條件/.test(key.lean) ? "可以動，但是要先等到一個條件" : /^不急/.test(key.lean) ? "現在先不動，等到一個條件再說" : key.lean;
     out.push(["關鍵", `${key.facts.length ? key.facts.join("；") + "。" : ""}這就是他這一問在盤上的關鍵，用白話說這件事為什麼對他特別要緊`], enter(a, h[0]));
     [...new Set(h)].slice(0, 3).forEach((i, n) => { const [dl, dj] = now("decadal"), [yl, yj] = now("yearly"), w = [dl === i && "這十年好處在這裡", dj === i && "這十年心事壓在這裡", yl === i && "今年好處在這裡", yj === i && "今年心事壓在這裡"].filter(Boolean); out.push([["先看", "再看", "還要看"][n], `${s(a, i)}：他一生在這裡${scale(a, i).v}${w.length ? "，" + w.join("，") : ""}${o.age > 22 ? `。這一面盤上定的實事：${facts(a, pn(a.palaces[i])).join("；")}` : ""}。所以在他問的這件事上會怎樣`]); });
     out.push(["時機", `這十年好處在${s(a, now("decadal")[0])}、心事在${s(a, now("decadal")[1])}；今年好處在${s(a, now("yearly")[0])}、心事在${s(a, now("yearly")[1])}。放到他問的這件事上，現在是什麼時候`], ["結論", yes ? `盤上定的結論：${lend && !/^先不要/.test(key.lean) ? "可以借" : lend ? "這次先不借" : lean}。第一句就這樣回答他，整篇不可以有第二個答案。他今年整體是：${year.t}，說起來要合得起來` : "照上面看到的，直接回答他，一句話說死"], ...pull(a, h[0], true), ["做法", !yes ? "照結論去做的第一步，方向和結論一樣，不可以又繞回去" : lend && !/^先不要/.test(key.lean) ? `盤上定的借法：${LEND_HOW}。就照這個說，不可以另外再加別的條件` : key.lean === "可以去做" ? "照結論去做的第一步" : lend ? "盤上定的借法：這次不拿錢出來，改用不花錢的方式幫，像陪對方把帳一筆一筆算清楚。就照這個說" : `盤上定的條件：等到「${cond(key.worst, o.question)}」，才輪到他動。就這一個條件，不可以另外再加別的${cash ? "；錢只動用收不回來也不傷自己過日子的那一份，不追加" : ""}`], ["留意", "這件事裡最容易吃虧的一點"]);
@@ -55,7 +55,11 @@ export function rows(a, o, hits, blind) { // → [[格名, 要填什麼]]
     if (twice) out.push(["重點", `幾層心事都碰到${s(a, twice[0])}，這段時候最要緊的就是它。會看到什麼事`]);
     out.push(...pull(a, me, true).filter(x => x[0] === "去"), ["該怎麼走", `盤上定的：${stance(a, o.hz, o.kind === "age" ? "yearly" : o.kind).t}。照這個說，不可以改`], ["放心", "這段時候可以安心去做的一件平常事，和上面定的進退同一個方向"], ["留意", "這段時候最該守住的一件事，怎麼做就不吃虧"]);
   }
+  // 一生的結走到這一題、拿哪一樣本事來解：問事和時段一定說；單看一宮，要真的連得到才說
+  if (o.age > 22) { const i = topicOf(a, o, hits), r = rootTo(a, i), n = out.findIndex(x => x[0] === "這樣的人") + 1; if (o.kind !== "palace" || r.near) out.splice(n, 0, ["心結", r.knot]); out.splice(out.findIndex(x => x[0] === "留意"), 0, ["拿手", `${r.use}。舉一件看得見的事，說他怎麼用上這一樣`]); }
   return out;
 }
+// 這一篇真正在說哪一宮：時段看那一段的心事落在哪裡
+export const topicOf = (a, o, hits) => o.kind === "palace" ? at(a, o.palace) : o.kind === "ask" ? hits.length ? at(a, hits[0]) : at(a, "命宮") : has(a, (o.kind === "age" ? o.hz.age : o.hz[o.kind]).mutagen[3]);
 export const sheetText = (r, posture) => `先不要寫文章，打草稿。照下面的格子一行一行填：每一行都用格子的名字開頭，後面寫一到兩句，五十字內，寫成完整明白的話。\n・「」裡是盤上算好的方向和時候，照著寫，不可以說反，也不可以拿別的地方的事來填。\n・先想：這樣的人，拿著這裡的本事、遇到這裡的難處，會做出什麼事？不可以照抄題目，更不可以把心得裡的「根、本事、代價、命格」那幾句原話搬過來。\n・不寫星名和宮名，不寫「好處」「心事壓」「拖累」這種字，要換成看得見的事。沒告訴你的（有沒有伴、孩子、做什麼工作、病痛）用「若有」。${posture ? `\n・他在這裡的樣子：${posture}。` : ""}\n\n${r.map(([k, w]) => `${k}：（${w}）`).join("\n")}`;
 export const postureOf = (a, o) => o.kind === "palace" ? feel(a, at(a, o.palace)) : "";

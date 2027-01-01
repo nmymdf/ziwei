@@ -17,7 +17,7 @@ export const MEET = `先不要一宮一宮說。把整張盤看成一個人，�
 export const WALK_PLAIN = `・用跟徒弟閒聊的話說，不用寫報告的詞。像「獲得上司提攜」要說成「上司看他順眼，有事先想到他」，「產出實質成果」要說成「東西做得出來，拿得出手」。\n`;
 const plain = t => t.replace(new RegExp(PAL.join("|"), "g"), n => n === "命宮" ? "自己" : SIDE[n]);
 const trim = t => t.replace(/。?照這個方向，舉一件看得見的事$|(？|。)說他會碰到什麼情形、怎麼做、結果怎樣$/, m => /^[？。]說/.test(m) ? m[0] : "").replace(/。寫成他那時候會遇到的事$/, "");
-const HEAD = ["判斷", "這樣的人", "關鍵", "時機", "結論", "一生", "重點", "回答"], END = ["該怎麼走", "放心", "做法", "留意"];
+const HEAD = ["判斷", "這樣的人", "心結", "關鍵", "時機", "結論", "一生", "重點", "回答"], END = ["該怎麼走", "放心", "做法", "留意"];
 // rows：sheet.js 給的格子。前幾格是要先想通的，其餘是要看見的時刻
 export function seeText(rows, known) {
   const a = rows.filter(r => HEAD.includes(r[0])), b = rows.filter(r => !HEAD.includes(r[0]) && !END.includes(r[0]));

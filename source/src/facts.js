@@ -1,7 +1,7 @@
 // 每一宮那幾件實事，由盤先定答案，AI 只負責把答案說成這個人會做的事。
 // 讓 AI 自己答，同一個人這篇說「先低頭」、那篇說「不肯退」，這篇叫他進、那篇叫他別動。
 // 取法是照星性和四化的常理歸類（Claude 整理），不是哪一本書的原文，也不代表準。
-import { m12, pn, has } from "./brief.js"; import { natalHua } from "./analyze.js"; import { at, jiTo, luTo, scale, feel, SIDE } from "./whole.js";
+import { rootTo } from "./root.js"; import { m12, pn, has } from "./brief.js"; import { natalHua } from "./analyze.js"; import { at, jiTo, luTo, scale, feel, SIDE } from "./whole.js";
 const own = (a, i) => { const s = a.palaces[i].majorStars; return s.length ? s : a.palaces[m12(i + 6)].majorStars; };
 const all = (a, i) => [...a.palaces[i].majorStars, ...a.palaces[i].minorStars, ...(a.palaces[i].adjectiveStars || [])].map(s => s.name);
 const any = (l, t) => l.some(n => t.split(" ").includes(n)), side = (a, i) => `「${SIDE[pn(a.palaces[i])]}」`;
@@ -47,6 +47,7 @@ export const LEND = /借/, LEND_HOW = "算借，不算送，也不算投資；�
 // 寫完要逐條對的結論（文章裡要說到，而且不可以說相反）
 export function musts(a, o, age, rows) {
   if (age <= 22) return [];
-  if (o.kind === "palace") return facts(a, o.palace);
-  return rows.flatMap(r => { const m = r[1].match(/盤上定的(?:結論|條件|借法)?：([^。]+)/); return m && ["結論", "做法", "該怎麼走"].includes(r[0]) ? m[1].split("；") : []; });
+  const r = o.topic === undefined || o.blind ? null : rootTo(a, o.topic), more = r ? o.kind !== "palace" || r.near ? r.musts : r.musts.slice(-1) : [];
+  if (o.kind === "palace") return [...facts(a, o.palace), ...more];
+  return [...rows.flatMap(r => { const m = r[1].match(/盤上定的(?:結論|條件|借法)?：([^。]+)/); return m && ["結論", "做法", "該怎麼走"].includes(r[0]) ? m[1].split("；") : []; }), ...more];
 }
