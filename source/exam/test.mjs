@@ -50,4 +50,5 @@ await ok("今年進退由盤定，問事和它合得起來，借錢有尺度", (
 await ok("叫人冒進抓得到，勸人不加碼不算", () => { assert.ok(E.RASH.test("現在就是最好的時機")); assert.ok(E.RASH.test("你就放膽去投")); assert.ok(!E.RASH.test("錢上不冒進、不加碼，也不要放膽去投。千萬不要想著要加碼投資")); });
 await ok("問事只有一個結論、一個條件，而且寫完會核對", async () => { const v = E.view(birth("p91"), { kind: "ask", question: "我該不該換工作" }); assert.equal(v.tests.musts.length, 2); assert.equal((await E.settled(async () => "1", "話", v.tests)).length, 0); assert.equal((await E.settled(async () => "2", "話", v.tests)).length, 2); });
 await ok("離題抓得到，本題和盤上相連的一面不算", () => { const v = E.view(birth("p91"), { kind: "palace", palace: "田宅宮" }); assert.ok(E.stray("上司會疼你，長輩也幫你。", v.rows, v.topic).includes("長輩和上司")); assert.equal(E.stray("住久了身體也穩。家裡安靜。", v.rows, v.topic).length, 0); });
+await ok("示範是別人的盤，抄示範抓得到，示範自己沒有套話和重話", () => { assert.ok(E.shared("你隔天還是會去看一眼，心裡才放得下。", E.demoText).length); assert.equal((E.demoText.match(E.HEAVY) || []).length, 0); assert.ok(!E.RASH.test(E.demoText)); assert.doesNotMatch(E.demoText, /宮|化祿|化忌/); for (const k of ["palace", "ask", "yearly"]) assert.ok(E.demoFor(k).length < 3200); });
 console.log(`通過 ${n} 項`);

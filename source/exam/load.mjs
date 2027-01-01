@@ -3,7 +3,7 @@ import { build } from "esbuild"; import { pathToFileURL, fileURLToPath } from "n
 const src = path.join(path.dirname(fileURLToPath(import.meta.url)), "../src");
 export async function load() {
   const out = path.join(os.tmpdir(), `zw-${process.pid}.mjs`);
-  await build({ stdin: { contents: `import "./butler.js"; export * from "./flow.js"; export * from "./check.js"; export * from "./model.js"; export * from "./scene.js";`, resolveDir: src }, bundle: true, platform: "node", format: "esm", mainFields: ["module", "main"], outfile: out, logLevel: "error" });
+  await build({ stdin: { contents: `import "./butler.js"; export * from "./flow.js"; export * from "./check.js"; export * from "./model.js"; export * from "./scene.js"; export * from "./demo.js";`, resolveDir: src }, bundle: true, platform: "node", format: "esm", mainFields: ["module", "main"], outfile: out, logLevel: "error" });
   const m = await import(pathToFileURL(out)), J = JSON.stringify;
   return { ...m, open: b => JSON.parse(globalThis.zwOpen(J(b))), view: (b, v) => JSON.parse(globalThis.zwView(J({ ...b, ...v }))) };
 }

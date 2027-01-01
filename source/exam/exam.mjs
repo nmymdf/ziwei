@@ -5,7 +5,7 @@
 import fs from "node:fs"; import { createHash } from "node:crypto"; import path from "node:path"; import * as OpenCC from "opencc-js"; import { load, birth } from "./load.mjs";
 const [, , who, dir, items] = process.argv, URL_ = process.env.LLM || "http://127.0.0.1:8091", tw = OpenCC.Converter({ from: "cn", to: "tw" });
 const M = process.env.MODEL || "gemma";
-const E = await load(), b = birth(who), model = E.MODELS[M] || {}, open = E.open(b); fs.mkdirSync(dir, { recursive: true });
+const E = await load(), b = birth(who), model = { ...(E.MODELS[M] || {}), ...(process.env.DEMO === "0" ? { demo: false } : {}) }, open = E.open(b); fs.mkdirSync(dir, { recursive: true });
 let calls = 0, toks = 0;
 // 問過的存起來，中途斷掉可以接著考。改了教材，題目不同，自然會重問
 const mem = path.join(dir, ".記住"); fs.mkdirSync(mem, { recursive: true });

@@ -50,7 +50,7 @@ export const SPEAK = ({ kind, body, plainly, knot, rows, topic, how, who, q, eas
 ・他的性子就是他的本事：說他在這件事上怎麼用才發光。「盤上定的」那幾個答案要說得明明白白，不可以改、不可以說成相反。進退照盤上定的說，沒定的就不要叫他進；錢的事絕不叫他放膽去做。${body ? "" : "\n・盤上這件事不牽動身體，整篇不要提身體、累、休息。"}${plainly ? "\n・盤上說這件事平平常常，就說平常的好，不要說成越來越旺，也不要說成大難。" : ""}
 ・說平常話，像長輩說給晚輩聽，讓人坐得住：不說重話，不說他身邊的人壞話，不用「避風港、能量、責任感、安全感、警報、求救、轉化」這種誰都能用的詞，不用「嘴上說……手上卻……」這種句型。
 ・最後一段說定：${rows.filter(r => END.includes(r[0])).map(r => plain(trim(r[1]))).join("；")}。要是這件事自己的，不要講到別的事去。說完就停。
-・守住本題：句句都在說${topic}。別的事只有盤上算好的那條「誰拖累誰、誰幫誰」可以提，一句帶到就回來。
+・守住本題：句句都在說${topic}。${sweet ? `他一生的甜頭在「${sweet}」，說一句它怎麼幫上這件事，就一句。` : ""}別的事只有盤上算好的那條「誰拖累誰、誰幫誰」可以提，一句帶到就回來。
 ・不用「你這輩子最……」「只要你……就……」這種句子，也不說「局面、底子、節奏、根基」；換成看得見的事。
 ・不說星名宮名，不用標題，不列點，一段不超過一百二十字。
 ${how}
@@ -65,6 +65,20 @@ export const only = (me, allow) => { const no = Object.keys(WORDS).filter(k => !
 const WORDS = { 手足和同伴: /手足|同伴|兄弟|同儕/, 晚輩和作品: /晚輩|後輩|作品/, 身體: /身體|身子|勞累|疲憊|精疲力竭|精氣神/, 長輩和上司: /長輩|上司|貴人|提攜/, 朋友和眾人: /朋友|人脈|應酬/, 錢: /錢|財/ };
 const count = (t, k) => (t.match(new RegExp(WORDS[k].source, "g")) || []).length;
 // 離題：不是這一篇的事，卻說了又說
-export const stray = (text, rows, topic, q = "") => { if (topic.includes("「家」")) q += "錢"; const sides = rows.map(r => r[1]).join("") + topic; return Object.keys(WORDS).filter(k => !topic.includes(k) && !WORDS[k].test(q)).filter(k => count(text, k) > (sides.includes(`「${k}」`) ? (topic.startsWith("「") ? 3 : 9) : 1)); };
+export const stray = (text, rows, topic, q = "", sweet = "") => { if (topic.includes("「家」")) q += "錢"; const sides = rows.map(r => r[1]).join("") + topic; return Object.keys(WORDS).filter(k => !topic.includes(k) && !WORDS[k].test(q)).filter(k => count(text, k) > (sides.includes(`「${k}」`) ? (topic.startsWith("「") ? 3 : 9) : k === sweet ? 3 : 1)); };
 // 換誰都能用的句型
 export const CLICHE = /你這輩子最|你這輩子|若是你現在|要是你現在|只要你|局面|底子|節奏|根基|執念/g;
+
+// 看過示範的，規矩不必一條一條講：走法看示範，這裡只交代這個人、這件事定好的東西
+export const SPEAK_SHORT = ({ kind, body, plainly, rows, topic, how, who, q, easy, hard, sweet, tests }) => `看清楚了。現在抬頭看著他，像師傅示範那樣，把${topic}說給他聽。${q ? `他問的是：${q}` : ""}
+
+盤上定好的，都要說到，用他會做的事說出來，不可以說反：
+${((tests || {}).musts || []).map(x => "・" + x).join("\n") || "・照你剛才看到的說"}
+${sweet ? `・他一生的甜頭在「${sweet}」，說一句它怎麼幫上這件事\n` : ""}
+・${q ? "第一句就回答他，連條件一起說完；整篇只有這一個答案。" : "第一句就讓他認出自己。"}${/palace|ask/.test(kind) ? "" : "一向的、這十年的、今年的，各放各的位子，不可以混。"}
+・${hard ? "這件事他是難的多，照實說，也說他憑什麼過得去。" : plainly ? "這件事平平常常，就說平常日子裡的好，不誇大。" : easy ? "這件事他是順的多，多說他怎麼享到福，難處帶一句就好。" : "福和難都說，難處只說一次。"}${body ? "" : "這件事不牽動身體，不要提身體和累。"}
+・每一段都要有一件看得見的小事，一段推出下一段。不確定的處境用「若」，不可以編他過去發生的事，不可以編他家裡有誰。錢的事絕不叫他冒險。
+・最後落在一件他做得到的事：${rows.filter(r => r[0] === "留意" || r[0] === "該怎麼走").map(r => plain(trim(r[1]))).join("；")}。說完就停。
+・不說星名宮名，不用標題，不列點。
+${how}
+${who}`;
