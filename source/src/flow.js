@@ -207,7 +207,7 @@ export async function writeScene(say, { heart, said = [] }, open, view, log, mod
     const heavy = text.match(HEAVY) || [], worn = knot.length < 4 && !about(knot) ? text.split(knot).length - 1 : 0; // 一生的心事不可以每一篇都講到底
     if (heavy.length > 3) no.push(`話說得太重（${[...new Set(heavy)].join("、")}），換成讓人坐得住的說法`);
     if (!body && (text.match(/身體/g) || []).length > 1) no.push("盤上這件事不牽動身體，把身體累那一段拿掉，換成它真的會拖累的那一面");
-    if (RASH.test(text)) no.push(`「${text.match(RASH)[0]}」是在叫他冒進，進退要照盤上定的說`);
+    if (RASH.test(text)) no.push(`「${RASH.find(text)}」是在叫他冒進，進退要照盤上定的說`);
     if (worn > 3) no.push(`「${knot}」說了${worn}次，蓋過了他問的事。整篇只在一個地方說，其餘換成這件事自己的情形`);
     const used = shared(text, said.map(x => x.text || "").join("\n")); if (used.length > 2) no.push(`「${used.slice(0, 5).join("」「")}」在別篇說過了，這一篇換別的道理和勸告`);
     const score = no.length + bad.length / 2; log("對照", `${no.length ? `不合 ${no.length} 條：${no.join("；")}` : "和盤、和前面說的都合"}${bad.length ? `（事實錯 ${bad.length} 句：${bad.map(b => b.why).join("；")}）` : ""}`);

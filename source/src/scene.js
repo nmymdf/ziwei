@@ -58,12 +58,13 @@ ${who}`;
 // 說得太重、傷到人的話：他是來問事的，不是來挨罵的
 export const HEAVY = /崩潰|垮掉|垮了|崩塌|死穴|拿命|賣命|疑神疑鬼|各懷鬼胎|毀掉|毀了|栽跟頭|惡性循環|最大的坎|致命|心力交瘁|支離破碎/g;
 // 叫人冒進的話：進退由盤定，錢的事尤其不可以
-export const RASH = /(?<![不別沒勿]|不要|不能|不必|不用)(?:放手去做|大方地?去做|儘管去|放膽|加碼|大膽|豁出去)|最好的?時機/;
+const PUSH = /放手去做|大方地?去做|儘管去|放膽|加碼|大膽|豁出去|最好的?時機/, NOT = /不|別|沒|勿|少/;
+export const RASH = { find: t => (t.match(/[^，。！？；\n]+/g) || []).filter(x => PUSH.test(x) && !NOT.test(x.split(PUSH)[0])).map(x => x.match(PUSH)[0])[0] || "", test: t => !!RASH.find(t) };
 // 開口時只帶這個人的本性和這一面。整份心得帶著走，說什麼都會繞回一生的甜頭和心事
 export const only = (me, allow) => { const no = Object.keys(WORDS).filter(k => !allow.includes(k)); return me.split("\n").map(l => (l.match(/[^。！？]+[。！？]?/g) || []).filter(x => !no.some(k => WORDS[k].test(x))).join("")).filter(Boolean).join("\n"); };
 const WORDS = { 手足和同伴: /手足|同伴|兄弟|同儕/, 晚輩和作品: /晚輩|後輩|作品/, 身體: /身體|身子|勞累|疲憊|精疲力竭|精氣神/, 長輩和上司: /長輩|上司|貴人|提攜/, 朋友和眾人: /朋友|人脈|應酬/, 錢: /錢|財/ };
 const count = (t, k) => (t.match(new RegExp(WORDS[k].source, "g")) || []).length;
 // 離題：不是這一篇的事，卻說了又說
-export const stray = (text, rows, topic, q = "") => { const sides = rows.map(r => r[1]).join("") + topic; return Object.keys(WORDS).filter(k => !topic.includes(k) && !WORDS[k].test(q)).filter(k => count(text, k) > (sides.includes(`「${k}」`) ? (/家|感情|問/.test(topic) || topic.startsWith("「") ? 3 : 9) : 1)); };
+export const stray = (text, rows, topic, q = "") => { if (topic.includes("「家」")) q += "錢"; const sides = rows.map(r => r[1]).join("") + topic; return Object.keys(WORDS).filter(k => !topic.includes(k) && !WORDS[k].test(q)).filter(k => count(text, k) > (sides.includes(`「${k}」`) ? (topic.startsWith("「") ? 3 : 9) : 1)); };
 // 換誰都能用的句型
 export const CLICHE = /你這輩子最|你這輩子|若是你現在|要是你現在|只要你|局面|底子|節奏|根基|執念/g;
