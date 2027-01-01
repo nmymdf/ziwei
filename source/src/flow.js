@@ -1,6 +1,6 @@
 // 老師傅的次第：看懂整個人 → 帶著他走進十二宮 → 走過一生 → 才回答窗口 → 遮掉名字認人 → 認不出來就整篇重寫。
 // say(messages, {max, temp}) 由外面給（考試程式或電腦版），這裡不管用哪個引擎。
-import { SIDE } from "./whole.js"; import { wrong, fixAge, drop, PAL, ageOf, sentences } from "./check.js"; import { DECOY, WHOSE, GIST, PICK, TELL, CLASH } from "./mind.js"; import { MASTER, seeText, SPEAK, HEAVY, RASH } from "./scene.js"; import { FOREIGN } from "./model.js";
+import { SIDE } from "./whole.js"; import { wrong, fixAge, drop, PAL, ageOf, sentences } from "./check.js"; import { DECOY, WHOSE, GIST, PICK, TELL, CLASH } from "./mind.js"; import { MASTER, seeText, SPEAK, HEAVY, RASH, only, stray, CLICHE } from "./scene.js"; import { FOREIGN } from "./model.js";
 
 const STAR = /紫微|天機|太陽|武曲|天同|廉貞|天府|太陰|貪狼|巨門|天相|天梁|七殺|破軍|文昌|文曲|左輔|右弼|祿存|擎羊|陀羅|火星|鈴星|地空|地劫|天魁|天鉞|天馬|化[祿權科忌]/;
 const row = (t, head) => t.split("\n").map(l => l.replace(/^[\s*・\-#]+/, "").replace(/\*\*/g, "").trim()).filter(l => l.startsWith(head)).map(l => head + "：" + l.slice(head.length).replace(/^\s*(（[^）]*）|【[^】]*】)*\s*[：:]?\s*/, ""))[0];
@@ -125,6 +125,12 @@ function linked(heart, focus) {
 }
 // 前後相反只比「勸他怎麼做」：得和付本來就一體兩面，拿來比會誤抓
 // 逐條對：只看文章，一次問一個小小的選擇題。問它「寫得通不通」它一定說通，問「誰影響誰」才問得出真話
+// 盤上定好的結論，一條一條問文章說到了沒有、有沒有說反
+export async function settled(say, text, t = {}) {
+  const out = [];
+  for (const x of t.musts || []) { const n = +((await say([{ role: "user", content: `讀這篇話，再回答一個選擇題。\n\n${text}\n\n有一個結論是：「${x}」。這篇話對這個結論：\n1. 說到了，意思一樣\n2. 說了相反的，或前後說成兩種\n3. 沒有說到\n\n只回一個號碼。` }], { max: 4, temp: 0 })).match(/[123]/) || [0])[0]; if (n === 2) out.push(`和定好的結論打架，全篇只准有這一個說法：「${x}」`); if (n === 3) out.push(`漏了這件實事，要明白說出來：「${x}」`); }
+  return out;
+}
 export async function against(say, text, view, said) {
   const t = view.tests || {}, out = [], ask = async q => +((await say([{ role: "user", content: `讀這篇話，再回答一個選擇題。\n\n${text}\n\n${q}\n\n只回一個號碼。` }], { max: 4, temp: 0 })).match(/\d/) || [0])[0];
   // 倒過來再問一次，兩次都說反了才算：只問一次常常冤枉它
@@ -177,10 +183,14 @@ const alien = t => sentences(t).filter(s => FOREIGN.test(s)).map(s => ({ s, why:
 export const person = heart => { const ps = heart.split("【他走進十二宮】")[0].replace("【這個人】", "").trim().split(/\n\n+/), i = ps.findIndex(p => /^根[：:]/.test(p)); if (i > 3) ps.splice(i - 1, 1); return ps.join("\n\n").replace(/\n命格[：:][^\n]*/, ""); };
 // 和先前幾篇一樣的說法（連著七個字），同一個人不可以篇篇同一套話
 export const shared = (t, old) => { const out = [], o = old.replace(/[^\u4e00-\u9fff]+/g, "|"); for (const c of t.split(/[^\u4e00-\u9fff]+/)) for (let i = 0; i + 7 <= c.length; i++) if (o.includes(c.slice(i, i + 7))) { let n = 7; while (i + n < c.length && o.includes(c.slice(i, i + n + 1))) n++; out.push(c.slice(i, i + n)); i += n - 1; } return [...new Set(out)]; };
+// 開口前帶著的：他是怎樣的人（心得第一段）和本性；別的事等寫到那一篇再說
+const allowed = view => [...new Set([...(view.rows.filter(r => r[0] !== "一生").map(r => r[1]).join("") + view.topic).matchAll(/「([^」]+)」/g)].map(x => x[1]))];
+export const mine = (heart, view) => { const ps = person(heart).split(/\n\n+/), nature = (ps[0].match(/他的本性：[^；。]+(?:；[^；。]{1,8}(?=[；。]))*/) || [""])[0]; return [nature, only(ps.slice(1, 2).join("\n"), allowed(view))].filter(Boolean).join("\n\n"); };
+const own = (known, view) => view.kind === "palace" ? known.split("\n").slice(0, 1).join("") : known;
 // 先看見、再開口（看 scene.js）：同一段對話裡，先寫他的時刻，再抬頭說給他聽
 export async function writeScene(say, { heart, said = [] }, open, view, log, model) {
-  const past = said.flatMap(x => x.gist), given = open.chart + "\n\n" + view.focus, me = person(heart), easy = (view.tests || {}).side === "順多", u = c => ({ role: "user", content: c }), a = c => ({ role: "assistant", content: c });
-  const known = linked(heart, view.focus).replace(/^.*：\n/, "").trim(), m = [{ role: "system", content: MASTER }, u(`【你看懂的這個人】\n${me}\n\n${view.q ? `他開口問你：「${view.q}」\n\n` : ""}${seeText(view.rows, known)}`)];
+  const past = said.flatMap(x => x.gist), given = open.chart + "\n\n" + view.focus, me = mine(heart, view), easy = (view.tests || {}).side === "順多", u = c => ({ role: "user", content: c }), a = c => ({ role: "assistant", content: c });
+  const known = own(linked(heart, view.focus).replace(/^.*：\n/, "").trim(), view), m = [{ role: "system", content: MASTER }, u(`【你看懂的這個人】\n${me}\n\n${view.q ? `他開口問你：「${view.q}」\n\n` : ""}${seeText(view.rows, known)}`)];
   const core = open.core.lines.join("\n"), sweet = (core.match(/甜頭在「([^」]+)」/) || [])[1] || "", knot = (core.match(/放不下的在「([^」]+)」/) || [])[1] || "", hard = (view.tests || {}).side === "難多", about = x => view.rows.some(r => /^(判斷|關鍵|重點|先看|這十年|今年|這個月|這一天|心境)$/.test(r[0]) && r[1].includes(`「${x}」`)) || view.topic.includes(x) || (view.q || "").includes(x);
   const body = view.rows.some(r => r[0] !== "一生" && /「身體」/.test(r[1])) || /身體|累|健康|病/.test(view.q || ""), plainly = (view.tests || {}).side === "平淡";
   let see = fixAge(await say(m, { max: 1100, temp: .8 }), given).replace(/^[\s\S]*?(?=^\s*1[.、])/m, ""); log("看見", see);
@@ -190,6 +200,10 @@ export async function writeScene(say, { heart, said = [] }, open, view, log, mod
     text = once(bare(fixAge(await say([...m, ...(more ? [a(text), u(more)] : [])], { max: 1300, temp: .8 }), given), []));
     const bad = [...wrong(text, given), ...alien(text)], no = [...await against(say, text, view, past.filter(x => x.startsWith("勸")).slice(-6)), ...stale(text, heart + view.focus)], tic = (text.match(model.tics) || []);
     if (tic.length > model.ticMax) no.push(`套話太多（${[...new Set(tic)].slice(0, 6).join("、")}），換成他這個人會做的事、會說的話`);
+    no.push(...await settled(say, text, view.tests));
+    const off = stray(text, view.rows, view.topic, view.q), flat = text.match(CLICHE) || [];
+    if (off.length) no.push(`離題了：一直說到${off.map(x => `「${x}」`).join("")}，把那些句子換成${view.topic}自己的事`);
+    if (flat.length > 4) no.push(`換誰都能用的句子太多（${[...new Set(flat)].join("、")}），換成只有他才會做的事`);
     const heavy = text.match(HEAVY) || [], worn = knot.length < 4 && !about(knot) ? text.split(knot).length - 1 : 0; // 一生的心事不可以每一篇都講到底
     if (heavy.length > 3) no.push(`話說得太重（${[...new Set(heavy)].join("、")}），換成讓人坐得住的說法`);
     if (!body && (text.match(/身體/g) || []).length > 1) no.push("盤上這件事不牽動身體，把身體累那一段拿掉，換成它真的會拖累的那一面");
