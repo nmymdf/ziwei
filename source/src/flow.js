@@ -1,6 +1,6 @@
 // 老師傅的次第：看懂整個人 → 帶著他走進十二宮 → 走過一生 → 才回答窗口 → 遮掉名字認人 → 認不出來就整篇重寫。
 // say(messages, {max, temp}) 由外面給（考試程式或電腦版），這裡不管用哪個引擎。
-import { SIDE } from "./whole.js"; import { wrong, fixAge, drop, PAL, ageOf, sentences } from "./check.js"; import { DECOY, WHOSE, GIST, PICK, TELL, CLASH } from "./mind.js"; import { MASTER, seeText, SPEAK } from "./scene.js"; import { FOREIGN } from "./model.js";
+import { SIDE } from "./whole.js"; import { wrong, fixAge, drop, PAL, ageOf, sentences } from "./check.js"; import { DECOY, WHOSE, GIST, PICK, TELL, CLASH } from "./mind.js"; import { MASTER, seeText, SPEAK, HEAVY } from "./scene.js"; import { FOREIGN } from "./model.js";
 
 const STAR = /紫微|天機|太陽|武曲|天同|廉貞|天府|太陰|貪狼|巨門|天相|天梁|七殺|破軍|文昌|文曲|左輔|右弼|祿存|擎羊|陀羅|火星|鈴星|地空|地劫|天魁|天鉞|天馬|化[祿權科忌]/;
 const row = (t, head) => t.split("\n").map(l => l.replace(/^[\s*・\-#]+/, "").replace(/\*\*/g, "").trim()).filter(l => l.startsWith(head)).map(l => head + "：" + l.slice(head.length).replace(/^\s*(（[^）]*）|【[^】]*】)*\s*[：:]?\s*/, ""))[0];
@@ -103,7 +103,7 @@ async function mend(say, text, b, given, log) {
   if (n && !/[。！？」』]$/.test(n)) n += "。";
   const ok = n !== s && n.length > 6 && n.length < 2 * s.length + 20 && !wrong(n, given).length;
   log(ok ? "改錯" : "拿掉", `${b.why}\n  原：${s}${ok ? "\n  新：" + n : ""}`);
-  return ok ? text.replace(s, () => n) : drop(text, s);
+  return ok ? text.replace(s, () => n) : b.soft ? text : drop(text, s); // soft：只是說重了，改不好就留著
 }
 const rootOf = heart => (heart.match(/^\W*根[：:]\s*(.+)$/m) || [])[1] || "";
 // 認人：把他的根混在幾個別人的根裡，只給文章，看認不認得出來。位置照文章長度排，不固定
@@ -128,7 +128,7 @@ function linked(heart, focus) {
 export async function against(say, text, view, said) {
   const t = view.tests || {}, out = [], ask = async q => +((await say([{ role: "user", content: `讀這篇話，再回答一個選擇題。\n\n${text}\n\n${q}\n\n只回一個號碼。` }], { max: 4, temp: 0 })).match(/\d/) || [0])[0];
   // 倒過來再問一次，兩次都說反了才算：只問一次常常冤枉它
-  for (const [x, y] of t.causes || []) if (await ask(PICK.cause(x, y)) === 2 && await ask(PICK.cause(y, x)) === 1) out.push(`因果說反了：在他身上，是「${x}」那邊先不順，才拖累到「${y}」（用生活的話說，不要照念）`);
+  for (const [x, y] of (t.causes || []).filter(c => c[1] !== "他自己這個人")) if (await ask(PICK.cause(x, y)) === 2 && await ask(PICK.cause(y, x)) === 1) out.push(`因果說反了：在他身上，是「${x}」那邊先不順，才拖累到「${y}」（用生活的話說，不要照念）`);
   if (t.side === "順多" || t.side === "難多") { const n = await ask(PICK.side); if (n === (t.side === "順多" ? 2 : 1)) out.push(t.side === "順多" ? "這一面他是順的多，你卻寫成在受苦，要把他的福氣和本事說出來" : "這一面他是難的多，你卻說得太順，要照實說難在哪裡"); }
   for (const [x, y] of t.helps || []) if (await ask(PICK.help(x, y)) === 2) out.push(`好處說成壞處了：「${x}」是在幫「${y}」，不是在耗它（用生活的話說，不要照念）`);
   if (t.nature && /天生|生來|你這個人|本性|骨子裡/.test(text) && await ask(PICK.nature(...t.nature)) === 2) out.push(`把到了這裡才有的樣子說成他的本性了。他的本性是「${t.nature[0]}」；「${t.nature[1]}」是他碰到這件事才變的樣子，不要說成「天生」「生來」`);
@@ -177,19 +177,24 @@ const alien = t => sentences(t).filter(s => FOREIGN.test(s)).map(s => ({ s, why:
 export async function writeScene(say, { heart, said = [] }, open, view, log, model) {
   const past = said.flatMap(x => x.gist), given = open.chart + "\n\n" + view.focus, me = heart.split("【他走進十二宮】")[0].replace("【這個人】", "").trim(), easy = (view.tests || {}).side === "順多", u = c => ({ role: "user", content: c }), a = c => ({ role: "assistant", content: c });
   const known = linked(heart, view.focus).replace(/^.*：\n/, "").trim(), m = [{ role: "system", content: MASTER }, u(`【你看懂的這個人】\n${me}\n\n${view.q ? `他開口問你：「${view.q}」\n\n` : ""}${seeText(view.rows, known)}`)];
+  const core = open.core.lines.join("\n"), sweet = (core.match(/甜頭在「([^」]+)」/) || [])[1] || "", knot = (core.match(/放不下的在「([^」]+)」/) || [])[1] || "", hard = (view.tests || {}).side === "難多", about = x => view.rows[0][1].includes(`「${x}」`) || view.topic.includes(x) || (view.q || "").includes(x);
   let see = fixAge(await say(m, { max: 1100, temp: .8 }), given).replace(/^[\s\S]*?(?=^\s*1[.、])/m, ""); log("看見", see);
-  m.push(a(see), u(SPEAK({ ...view, easy }) + (past.length ? `\n你先前勸過他（不要相反，也不要再說同一個勸告，更不要提起「以前說過」）：${past.filter(x => x.startsWith("勸")).slice(-5).join("；")}` : "")));
+  m.push(a(see), u(SPEAK({ ...view, easy, hard, sweet: about(sweet) ? "" : sweet }) + (past.length ? `\n你先前勸過他（不要相反，也不要再說同一個勸告，更不要提起「以前說過」）：${past.filter(x => x.startsWith("勸")).slice(-5).join("；")}` : "")));
   let text = "", best = null, tries = 0, more = "";
   for (; ; tries++) {
     text = once(bare(fixAge(await say([...m, ...(more ? [a(text), u(more)] : [])], { max: 1300, temp: .8 }), given), []));
     const bad = [...wrong(text, given), ...alien(text)], no = [...await against(say, text, view, past.filter(x => x.startsWith("勸")).slice(-6)), ...stale(text, heart + view.focus)], tic = (text.match(model.tics) || []);
     if (tic.length > model.ticMax) no.push(`套話太多（${[...new Set(tic)].slice(0, 6).join("、")}），換成他這個人會做的事、會說的話`);
+    const heavy = text.match(HEAVY) || [], worn = knot.length < 4 && !about(knot) ? text.split(knot).length - 1 : 0; // 一生的心事不可以每一篇都講到底
+    if (heavy.length > 3) no.push(`話說得太重（${[...new Set(heavy)].join("、")}），換成讓人坐得住的說法`);
+    if (worn > 4) no.push(`「${knot}」說了${worn}次，蓋過了他問的事。整篇只在一個地方說，其餘換成這件事自己的情形`);
     const score = no.length + bad.length / 2; log("對照", `${no.length ? `不合 ${no.length} 條：${no.join("；")}` : "和盤、和前面說的都合"}${bad.length ? `（事實錯 ${bad.length} 句：${bad.map(b => b.why).join("；")}）` : ""}`);
     if (!best || score < best.score) best = { text, score, no };
     if (!no.length && bad.length < 4 || tries > 0) break;
     more = `整篇大致留著，只有這幾處要改：\n${[...no, ...bad.slice(0, 4).map(b => b.why)].map(x => "・" + x).join("\n")}\n改好以後從頭到尾再說一次。還是只說${view.topic}，用你剛才看到的那些時刻；不要改成講他的一生，不要換成講道理。`;
   }
   text = best.text;
+  for (const s of sentences(text).filter(s => s.match(HEAVY))) text = await mend(say, text, { s, why: `「${s.match(HEAVY)[0]}」說得太重，意思留著，換成讓人坐得住的說法`, soft: true }, given, log);
   for (const b of [...wrong(text, given), ...alien(text)]) text = await mend(say, text, b, given, log);
   for (const b of [...wrong(text, given), ...alien(text)]) { log("拿掉", b.why + "\n  " + b.s); text = drop(text, b.s); }
   text = once(text);
