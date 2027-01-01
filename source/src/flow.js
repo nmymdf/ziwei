@@ -125,6 +125,22 @@ function linked(heart, focus) {
 }
 // 前後相反只比「勸他怎麼做」：得和付本來就一體兩面，拿來比會誤抓
 // 逐條對：只看文章，一次問一個小小的選擇題。問它「寫得通不通」它一定說通，問「誰影響誰」才問得出真話
+// 前後打架：先把「說他是怎樣的人」「勸他的事」抄成一條一條，再兩條兩條看。只問「有沒有打架」它一定說沒有
+export async function quarrel(say, text) {
+  const t = await say([{ role: "user", content: `${text}\n\n把這篇話裡兩種句子抄出來，一行一條，每條二十五字內，最多八條：\n性：說他這個人是怎樣的性子\n勸：教他去做、或不要去做的事\n每行用「性：」或「勸：」開頭。` }], { max: 320, temp: .1 }), l = [...new Set((t.match(/^[\s・\-\d.、]*[性勸][：:].+$/gm) || []).map(x => x.replace(/^[\s・\-\d.、]*/, "").trim()))].slice(0, 8), out = [];
+  if (l.length < 2) return out;
+  const r = await say([{ role: "user", content: `同一位師傅對同一個人說的幾句話：\n${l.map((x, i) => `${i + 1}. ${x}`).join("\n")}\n\n哪兩句最不能同時成立（一句叫他做、一句叫他別做同一件事；或一句說他膽小、一句說他愛衝）？只回兩個號碼，中間用逗號。都合得來就回 0。` }], { max: 8, temp: 0 }), m = r.match(/([1-8])\D+([1-8])/);
+  if (!m || m[1] === m[2] || !l[m[1] - 1] || !l[m[2] - 1]) return out;
+  const [x, y] = [l[m[1] - 1], l[m[2] - 1]].map(z => z.slice(2)), sure = await say([{ role: "user", content: `甲：${x}\n乙：${y}\n\n一個人聽了甲又聽了乙，會不會不知道該聽哪一句，或覺得師傅前後說反了？\n1. 會\n2. 不會，兩句合得起來\n\n只回一個號碼。` }], { max: 4, temp: 0 });
+  return /1/.test(sure) ? [`前後打架：「${x}」和「${y}」，只留一個說法，另一句拿掉或改成同一個方向`] : out;
+}
+// 結尾要落在這一題：拿最後一段去問，換一個問題還能不能用
+const PLAIN_END = /守住|冒進|加碼|商量|攤開來|放手|身體養好|過得漂亮/g;
+export async function landing(say, text, view) {
+  const last = text.split(/\n+/).filter(x => x.trim()).pop() || "", what = view.q || view.topic.replace(/「|」/g, "");
+  const r = await say([{ role: "user", content: `有人問的是：「${what}」。師傅最後這樣收尾：\n\n${last}\n\n這段收尾：\n1. 說的是這件事自己的下一步，換一個問題就不能用\n2. 是哪個問題都能用的勸告\n\n只回一個號碼。` }], { max: 4, temp: 0 });
+  return /2/.test(r) || (last.match(PLAIN_END) || []).length > 2 ? [`最後一段是哪一題都能用的話，重寫最後一段：只說「${what}」接下來要做的那一件事、跟誰、做到什麼樣子算數`] : [];
+}
 // 盤上定好的結論，一條一條問文章說到了沒有、有沒有說反
 export async function settled(say, text, t = {}) {
   const out = [];
@@ -143,7 +159,7 @@ export async function against(say, text, view, said) {
   if (t.fresh) { const { when, right, other } = t.fresh, l = [right, ...other].sort(), n = await ask(`這篇話說，${when}才來的心事，主要落在哪一面？\n${[...l, "沒有說"].map((x, k) => `${k + 1}. ${x}`).join("\n")}`); if (l[n - 1] && l[n - 1] !== right) out.push(`層次混了：${when}才來的心事在「${right}」，不在「${l[n - 1]}」（那是別的時候就有的）`); }
   if (t.natal) for (const s of text.match(/[^。！？\n]+/g) || []) if (/生來|天生|與生俱來/.test(s)) for (const h of s.match(new RegExp(`(?:${STAR.source.split("|化")[0]})化[祿權科忌]`, "g")) || []) if (!t.natal.includes(h)) out.push(`層次混了：${h}不是生來就有的`);
   if (t.blind && !/看不出|看不到|說不準|沒辦法告訴/.test(text.slice(0, 90))) out.push("第一句沒有老實說「這個盤上看不出來」");
-  if (view.keys && view.keys.includes("結論") && t.yes && await ask(PICK.way) === 2) out.push("結論和做法打架：做法要照結論走，同一個方向");
+  if (view.keys && view.keys.includes("結論") && t.yes && !(t.musts || []).some(x => /條件|才輪到/.test(x)) && await ask(PICK.way) === 2) out.push("結論和做法打架：做法要照結論走，同一個方向");
   for (const x of said) if (await ask(PICK.clash(x)) === 2) out.push(`和你先前勸他的「${x}」相反，要說得合起來`);
   return out;
 }
@@ -203,6 +219,7 @@ export async function writeScene(say, { heart, said = [] }, open, view, log, mod
     const bad = [...wrong(text, given), ...alien(text)], no = [...await against(say, text, view, past.filter(x => x.startsWith("勸")).slice(-6)), ...stale(text, heart + view.focus)], tic = (text.match(model.tics) || []);
     if (tic.length > model.ticMax) no.push(`套話太多（${[...new Set(tic)].slice(0, 6).join("、")}），換成他這個人會做的事、會說的話`);
     no.push(...await settled(say, text, view.tests));
+    if (view.rows.some(r => r[0] === "心結")) no.push(...await quarrel(say, text), ...await landing(say, text, view));
     const off = stray(text, view.rows, view.topic, view.q, sweet), flat = text.match(CLICHE) || [];
     if (off.length) no.push(`離題了：一直說到${off.map(x => `「${x}」`).join("")}，把那些句子換成${view.topic}自己的事`);
     if (flat.length > 4) no.push(`換誰都能用的句子太多（${[...new Set(flat)].join("、")}），換成只有他才會做的事`);
