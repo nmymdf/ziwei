@@ -6,6 +6,7 @@
 > - 第 10 輪起：因果方向、層次由程式寫進草稿（`sheet.js`），開口時不給命格原文，寫完回頭對整個人（`recheck`）。下一步是先核對心得、每篇都從命宮出發、由程式找出問事的關鍵。
 > - **第 11 輪小考停在一半（Archie 12/31 說先休息一下），等他說繼續才接著做**；做到哪裡、接下來做什麼，寫在 `docs/學成檢查.md`。
 > - 考試改用 `source/exam/exam.mjs`、測試用 `npm test`；舊的 `two.py`、`chk.py`、`fx.py`、`real_v1.py` 只留作紀錄，不能再跑。
+> - 2027-01-01 千問和 Google Gemma 比過一次稿（結果在 `docs/學成檢查.md` 最後），**還沒決定換不換**，目前仍用千問。選模型要先跟 Archie 講明來源。
 > - AI 除了寫各宮各時段，也要能**針對這張盤回答問題**（不是閒聊）。
 > - 不要請他逐句挑好壞，也不要請他重講要求。
 > - 考試機要允許 huggingface.co 和 us.aws.cdn.hf.co。llama-server 在這種 4 核心雲端用 `GGML_NATIVE=ON` 編，開 3 個 slot、`--cache-ram 0`，不然記憶體會爆。給 Archie 的版本仍要 `GGML_NATIVE=OFF`。
