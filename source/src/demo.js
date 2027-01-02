@@ -95,4 +95,4 @@ export const WALKWAY = {
 };
 export const demoText = Object.values(DEMO).map(d => d.say).join("\n");
 // 示範裡的小道具：只屬於那幾個人的場面，出現在別人的文章裡就是搬的
-export const PROPS = /水果|冰箱|抹布|鍋子|把碗洗|洗碗洗得|提款卡|另一本簿子|遞辭呈|名片上|先給我看一半|這個人我服|少算你一百/g;
+export const PROPS = /水果|早餐桌|才收碗|冰箱|抹布|鍋子|把碗洗|洗碗洗得|提款卡|另一本簿子|遞辭呈|名片上|先給我看一半|這個人我服|少算你一百/g;

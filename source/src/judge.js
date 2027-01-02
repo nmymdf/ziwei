@@ -37,6 +37,16 @@ const HOLD = { 命宮: "他自己立一條規矩：進帳當天先撥一份出�
 export const hold = (a, i) => HOLD[pn(a.palaces[luTo(a, i) === i ? flies(a, i)[1].to : luTo(a, i)])];
 // 吵過以後怎麼和好：從夫妻宮自己的出路來
 const MEND = { 命宮: "自己先說一句，不必等對方猜", 兄弟宮: "把誰做什麼、誰出什麼分清楚，就少吵一半", 夫妻宮: "當天的事當天說完，兩個人自己講就好", 子女宮: "一起做一樣東西，手上有事做，話就順了", 財帛宮: "先把錢的事攤開來算清楚，其他的都好講", 疾厄宮: "累的時候不談要緊的事，睡過一覺再講", 遷移宮: "出去走一走，換個地方講，比關在家裡講得通", 僕役宮: "不要在外人面前講對方，關起門來再說", 官祿宮: "約好時間，把擱著的事一件一件講到有結果", 田宅宮: "回到家裡、坐在飯桌邊再談", 福德宮: "先各自靜一個晚上，再坐下來說", 父母宮: "別把兩邊長輩拉進來，兩個人先有共識" };
+// 一段時候才來的好處和要防的事，說成看得見的樣子（時段的文章最容易空，所以也先定死）
+const GAIN = { 命宮: "想做的事自己敢開口了，說出來就有人應", 兄弟宮: "同輩肯拉他一把，合作的事談得成", 夫妻宮: "和最親的人相處變好，對方肯讓、肯幫", 子女宮: "手上的東西做得出來、有人要；帶的人也爭氣", 財帛宮: "進帳比平常多一些，該收的錢收得回來", 疾厄宮: "力氣回來，睡得好、吃得下", 遷移宮: "往外跑就有收穫，新的機會在沒去過的地方", 僕役宮: "熟人介紹的事會成，朋友主動來找", 官祿宮: "做事有人看見，份量會加重、位子會往上", 田宅宮: "家裡有喜事或添東西，住處的事辦得順", 福德宮: "心靜得下來，喜歡的事有空做了", 父母宮: "長輩、上司看他順眼，文件和考試的事順利" };
+const WORRY = { 命宮: "一件事翻來覆去改，自己先累了", 兄弟宮: "同輩之間話沒講清楚，出錢出力的事起疙瘩", 夫妻宮: "和最親的人為小事冷下來", 子女宮: "手上的東西一改再改交不出去，或為晚輩操心", 財帛宮: "錢卡住，該進來的慢了，又多出一筆沒想到的開銷", 疾厄宮: "身體撐過頭，老毛病容易回來，該檢查的要去檢查", 遷移宮: "出門在外多波折，說好的事臨時變卦，車子和行程要多留時間", 僕役宮: "幫人幫到自己累，借出去的錢和人情收不回來", 官祿宮: "事情做不完，名目和責任沒講清楚就落到頭上", 田宅宮: "家裡要修要換，或為住處、家人的事花錢花心", 福德宮: "一個人時想得多，睡不好，越晚越想", 父母宮: "和長輩、上司不對盤，文件合約少看一行要重來" };
+// 今年哪幾個月（農曆）好處最明顯、哪幾個月要留神：流月的祿忌和流年的祿忌落在同一宮或正對面
+export function months(a, o) {
+  const y = o.birthYear + o.age - 1, L = has(a, o.hz.yearly.mutagen[0]), J = has(a, o.hz.yearly.mutagen[3]), f = (t, p) => ({ 0: 2, 6: 1 })[m12(has(a, t) - p)] || 0;
+  const l = Array.from({ length: 12 }, (_, k) => k < 11 ? o.hzFor(y, k + 2) : o.hzFor(y + 1, 1)).filter(h => h.yearly.mutagen[0] === o.hz.yearly.mutagen[0]).map((h, k) => { const m = h.monthly.mutagen; return { n: ((h.lunarDate.match(/年(.+?)月/) || [])[1] || "").replace("冬", "十一").replace("腊", "十二").replace("臘", "十二"), k, v: f(m[0], L) * 1.5 - f(m[3], J) * 1.5 - f(m[3], L) * .5 + f(m[0], J) * .5 }; }).filter((x, k, z) => x.n && z.findIndex(w => w.n === x.n) === k);
+  const pick = s => [...l].sort((x, z) => s * (z.v - x.v) || x.k - z.k).filter(x => x.v * s > 0).slice(0, 2).sort((x, z) => x.k - z.k).map(x => `${x.n}月`).join("、"), g = pick(1), b = pick(-1);
+  return [g && `農曆${g}好處最明顯`, b && `農曆${b}最要留神`].filter(Boolean).join("，");
+}
 // 這一題該說死的判斷：[[格名, 話]]
 export function judge(a, o, i) {
   const g = groupOf(o), w = way(a, i, o.hz), p = g === "time" ? [] : peaks(a, i, o, g), out = [];
@@ -46,5 +56,6 @@ export function judge(a, o, i) {
   if (/^(palace|ask)$/.test(g)) out.push(["出路", `這件事的出路：${w.t}`]);
   if (/^(work|love|money|palace)$/.test(g) && p.length) out.push(["往後", p.join("；")]);
   if (g === "askwork") out.push(["提防", PAIR.test(o.question) ? "最要提防的是和同伴的帳：誰出多少、誰做什麼、不做了怎麼退，開張以前三樣都寫下來" : guard(a, i, o.hz).t], ["哪一年", years(a, i, o).t]);
+  if (g === "time") { const W = { decadal: "這十年", age: "今年", yearly: "今年", monthly: "這個月", daily: "這一天" }[o.kind], h = o.kind === "age" ? o.hz.age : o.hz[o.kind], L = has(a, h.mutagen[0]), J = has(a, h.mutagen[3]); if (o.kind !== "daily") out.push(["甜", `${W}才來的好處：${GAIN[pn(a.palaces[L])]}`], ["防", `${W}要防的：${WORRY[pn(a.palaces[J])]}`]); const m = o.kind === "yearly" && months(a, o); if (m) out.push(["月份", m]); }
   return out;
 }

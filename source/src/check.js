@@ -10,7 +10,7 @@ export const sentences = t => t.match(/[^。！？\n]+[。！？]*[」』]?/g) |
 
 export function fixAge(text, given) {
   const age = ageOf(given);
-  text = text.replace(/(變得|覺得|顯得|反而)\1/g, "$1").replace(/搞得變得/g, "搞得").replace(/掛唸/g, "掛念").replace(/死衚衕/g, "死胡同").replace(/共患死/g, "共患難").replace(/隻(?=要|靠|有|是|能|會|想|好|剩|得)/g, "只").replace(/幹擾/g, "干擾").replace(/一齣(?!戲|劇|好戲|鬧劇)/g, "一出").replace(/天鉅|天鈸/g, "天鉞").replace(/若有對方/g, "若有對象").replace(/那隻會/g, "那只會").replace(/((?:停|等|數|想|深呼吸)(?:個|上|了|到)?[一二三四五六七八九十兩\d]{1,3})歲/g, "$1秒");
+  text = text.replace(/(變得|覺得|顯得|反而)\1/g, "$1").replace(/搞得變得/g, "搞得").replace(/掛唸/g, "掛念").replace(/死衚衕/g, "死胡同").replace(/共患死/g, "共患難").replace(/隻(?=要|靠|有|是|能|會|想|好|剩|得)/g, "只").replace(/幹擾/g, "干擾").replace(/一齣(?!戲|劇|好戲|鬧劇)/g, "一出").replace(/天鉅|天鈸/g, "天鉞").replace(/若有對方/g, "若有對象").replace(/那隻會/g, "那只會").replace(/(十有[一二三四五六七八九])次/g, "$1歲").replace(/((?:停|等|數|想|深呼吸)(?:個|上|了|到)?[一二三四五六七八九十兩\d]{1,3})歲/g, "$1秒");
   if (age > 12) text = age >= 66 ? text.replace(/你(?!們)/g, "您") : text.replace(/您/g, "你");
   return text.replace(/((?:今年|如今|現在|眼下|此刻)(?:你|您|他|她|這孩子)?(?:已經|正|剛好|也)?)([一二三四五六七八九十]{1,3}|\d{1,2})歲/g, (m, a, n) => a + (/\d/.test(n) ? age : cn(age)) + "歲").replace(/((?:你|您|他|她|這孩子)(?:如今|現在|今年)(?:已經|正)?)([一二三四五六七八九十]{1,3}|\d{1,2})歲/g, (m, a, n) => a + (/\d/.test(n) ? age : cn(age)) + "歲");
 }

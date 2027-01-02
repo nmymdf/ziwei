@@ -203,6 +203,7 @@ export const person = heart => { const ps = heart.split("【他走進十二宮�
 export const shared = (t, old, N = 7) => { const out = [], o = old.replace(/[^\u4e00-\u9fff]+/g, "|"); for (const c of t.split(/[^\u4e00-\u9fff]+/)) for (let i = 0; i + N <= c.length; i++) if (o.includes(c.slice(i, i + N))) { let n = N; while (i + n < c.length && o.includes(c.slice(i, i + n + 1))) n++; out.push(c.slice(i, i + n)); i += n - 1; } return [...new Set(out)]; };
 // 搬示範：長句照抄、零碎的抄了好幾處，或把示範裡的小道具（水果、冰箱）拿來演
 export const borrowed = text => { const long = shared(text, demoText), bits = shared(text, demoText, 5), prop = text.match(PROPS) || []; return [...new Set([...long, ...(bits.length > 2 ? bits : []), ...prop])]; };
+const stolen = s => shared(s, demoText).length > 0 || (s.match(PROPS) || []).length > 0;
 // 開口前帶著的：他是怎樣的人（心得第一段）和本性；別的事等寫到那一篇再說
 const allowed = view => [...new Set([...(view.rows.filter(r => r[0] !== "一生").map(r => r[1]).join("") + view.topic).matchAll(/「([^」]+)」/g)].map(x => x[1]))];
 export const mine = (heart, view) => { const ps = person(heart).split(/\n\n+/), nature = (ps[0].match(/他的本性：[^；。]+(?:；[^；。]{1,8}(?=[；。]))*/) || [""])[0]; return [nature, only(ps.slice(1, 2).join("\n"), allowed(view))].filter(Boolean).join("\n\n"); };
@@ -241,6 +242,8 @@ export async function writeScene(say, { heart, said = [] }, open, view, log, mod
   }
   text = best.text;
   for (const s of sentences(text).filter(s => s.match(HEAVY))) text = await mend(say, text, { s, why: `「${s.match(HEAVY)[0]}」說得太重，意思留著，換成讓人坐得住的說法`, soft: true }, given, log);
+  if (model.demo) for (const s of sentences(text).filter(stolen)) text = await mend(say, text, { s, why: "這一句是別人的場面，意思留著，換成他自己會遇到的小事，不要水果、冰箱、早餐桌", soft: true }, given, log);
+  if (model.demo) for (const s of sentences(text).filter(stolen)) { log("拿掉", "搬示範\n  " + s); text = drop(text, s); }
   for (const b of [...wrong(text, given), ...alien(text)]) text = await mend(say, text, b, given, log);
   for (const b of [...wrong(text, given), ...alien(text)]) { log("拿掉", b.why + "\n  " + b.s); text = drop(text, b.s); }
   text = once(text); if (((view.tests || {}).look || [])[0] === "夫妻宮" && view.kind === "palace") text = mate(text);
