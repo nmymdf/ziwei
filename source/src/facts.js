@@ -36,7 +36,7 @@ export function stance(a, hz, k) {
   const v = k === "decadal" ? one(hz.decadal) : one(hz[k]) + one(hz.decadal) / 2, money = traits(a, at(a, "財帛宮")).keep !== "留得住" || [hz.decadal, hz[k]].some(h => has(a, h.mutagen[3]) === at(a, "財帛宮"));
   const w = v >= 2 ? "進" : v <= -1 ? "守" : "穩";
   const to = has(a, hz[k].mutagen[0]), inner = /疾厄|福德/.test(pn(a.palaces[to]));
-  return { w, v, money, t: { 進: `可以往前走，${inner ? "先養好" : "力氣用在"}${side(a, to)}`, 守: `守。先把${side(a, has(a, hz[k].mutagen[3]))}顧好，不開新的大事`, 穩: `大方向不變，${inner ? `把${side(a, to)}養好就是賺到` : `只在${side(a, to)}這件事上往前一小步`}` }[w] + (money ? "；錢上不冒進、不加碼" : "") };
+  return { w, v, money, t: { 進: `可以往前走，${inner ? "先養好" : "力氣用在"}${side(a, to)}`, 守: `守。先把${side(a, has(a, hz[k].mutagen[3]))}顧好，不另外開始新的大事`, 穩: `大方向不變，${inner ? `把${side(a, to)}養好就是賺到` : `只在${side(a, to)}這件事上往前一小步`}` }[w] + (money ? "；錢上不冒進、不加碼" : "") };
 }
 // 「什麼情形才輪到動」只准一個，看這件事卡在哪一面
 const COND = { 命宮: "過了一個月，想動的理由還是同一個", 兄弟宮: "和同伴把誰做什麼、怎麼分講清楚，寫下來", 夫妻宮: "最親的那個人知道，也點頭", 子女宮: "手上那件東西先收完", 財帛宮: "手邊先存到半年不進帳也過得去的錢", 疾厄宮: "連著一個月睡得好、吃得下", 遷移宮: "新的地方先去看過，條件談定", 僕役宮: "找到一兩個真的肯一起出力的人", 官祿宮: "下一個位置已經談定、白紙黑字", 田宅宮: "家裡的開銷和住處先安排好", 福德宮: "不是在氣頭上，心平了還是想動", 父母宮: "問過一位信得過的長輩或上司" };
