@@ -9,6 +9,7 @@ export function rootTo(a, i) {
   const how = at === 0 ? "這件事正是那個結的所在，所以他在這裡最用心，也最累" : at > 0 ? `結是一路壓過來的：${(at > 2 ? [k, next, i] : path.slice(0, at + 1)).map(side).join("，再到")}。他在這件事上的為難，根都在那裡` : gap === 6 ? `${side(k)}正對著${side(i)}，這件事一動，就碰到那個結` : gap === 4 || gap === 8 ? `${side(k)}和${side(i)}是同一口氣，這件事一緊，那個結也跟著緊` : back ? `這件事不順，最後會繞回${side(k)}` : "他是帶著這個結來看這件事的";
   const near = at >= 0 || gap === 6 || gap === 4 || gap === 8 || back, hit = next !== undefined && next !== i ? next : -1, mate = [k, hit].some(j => j >= 0 && pn(a.palaces[j]) === "夫妻宮") && pn(a.palaces[i]) !== "夫妻宮";
   const good = ["祿", "權", "科"].map(x => nat.find(h => h.hua === x).idx).find(j => j !== i && j !== k) ?? nat.find(h => h.hua === "祿").idx, lu = nat.find(h => h.hua === "祿").idx;
-  return { near, knot: `他一生的結在${side(k)}：${FEAR[name]}。${how}${hit >= 0 ? `。結一緊，最先跟著受累的是${side(hit)}` : ""}${mate ? "（說到伴侶，要用「若你身邊有伴」）" : ""}`, use: `${good === i ? "這件事本來就是他的甜頭，本事也在" : lu === i ? "這件事本來就是他的甜頭。再加上" : "他解這件事的本事在"}${side(good)}：${USE[pn(a.palaces[good])]}`,
-    musts: [`這件事的根，在他${FEAR[name]}`, ...(hit >= 0 ? [`這個結一緊，最先受累的是${side(hit)}`] : []), `解法：${USE[pn(a.palaces[good])]}`] };
+  const strong = at === 0 || at === 1 || gap === 6; // 結真的壓在這一題上，才說得到底
+  return { near, strong, knot: `他一生的結在${side(k)}：${FEAR[name]}。${how}${hit >= 0 && strong ? `。結一緊，最先跟著受累的是${side(hit)}` : ""}${mate ? "（說到伴侶，要用「若你身邊有伴」）" : ""}`, use: `${good === i ? "這件事本來就是他的甜頭，本事也在" : lu === i ? "這件事本來就是他的甜頭。再加上" : "他解這件事的本事在"}${side(good)}：${USE[pn(a.palaces[good])]}`,
+    musts: strong ? [`這件事的根，在他${FEAR[name]}`] : [] };
 }

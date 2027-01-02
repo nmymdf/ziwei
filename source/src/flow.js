@@ -210,7 +210,7 @@ export const mate = t => t.replace(/[他她](?!們)/g, "對方").replace(/對方
 // 先看見、再開口（看 scene.js）：同一段對話裡，先寫他的時刻，再抬頭說給他聽
 export async function writeScene(say, { heart, said = [] }, open, view, log, model) {
   const past = said.flatMap(x => x.gist), given = open.chart + "\n\n" + view.focus, me = mine(heart, view), easy = (view.tests || {}).side === "順多", u = c => ({ role: "user", content: c }), a = c => ({ role: "assistant", content: c });
-  const known = own(linked(heart, view.focus).replace(/^.*：\n/, "").trim(), view), m = [{ role: "system", content: MASTER + (model.demo ? "\n\n" + demoFor(view.kind) : "") }, u(`【你看懂的這個人】\n${me}\n\n${view.q ? `他開口問你：「${view.q}」\n\n` : ""}${seeText(view.rows, known)}`)];
+  const known = own(linked(heart, view.focus).replace(/^.*：\n/, "").trim(), view), m = [{ role: "system", content: MASTER + (model.demo ? "\n\n" + demoFor(view.group) : "") }, u(`【你看懂的這個人】\n${me}\n\n${view.q ? `他開口問你：「${view.q}」\n\n` : ""}${seeText(view.rows, known)}`)];
   const core = open.core.lines.join("\n"), sweet = (core.match(/甜頭在「([^」]+)」/) || [])[1] || "", knot = (core.match(/放不下的在「([^」]+)」/) || [])[1] || "", hard = (view.tests || {}).side === "難多", about = x => view.rows.some(r => /^(判斷|關鍵|心結|拿手|重點|先看|這十年|今年|這個月|這一天|心境)$/.test(r[0]) && r[1].includes(`「${x}」`)) || view.topic.includes(x) || (view.q || "").includes(x);
   const body = view.rows.some(r => r[0] !== "一生" && /「身體」/.test(r[1])) || /身體|累|健康|病/.test(view.q || ""), plainly = (view.tests || {}).side === "平淡";
   let see = fixAge(await say(m, { max: 1100, temp: .8 }), given).replace(/^[\s\S]*?(?=^\s*1[.、])/m, ""); log("看見", see);

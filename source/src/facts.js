@@ -1,7 +1,7 @@
 // 每一宮那幾件實事，由盤先定答案，AI 只負責把答案說成這個人會做的事。
 // 讓 AI 自己答，同一個人這篇說「先低頭」、那篇說「不肯退」，這篇叫他進、那篇叫他別動。
 // 取法是照星性和四化的常理歸類（Claude 整理），不是哪一本書的原文，也不代表準。
-import { craft, WORK } from "./craft.js"; import { rootTo } from "./root.js"; import { m12, pn, has } from "./brief.js"; import { natalHua } from "./analyze.js"; import { at, jiTo, luTo, scale, feel, SIDE } from "./whole.js";
+import { craft, WORK } from "./craft.js"; import { judge } from "./judge.js"; import { rootTo } from "./root.js"; import { m12, pn, has } from "./brief.js"; import { natalHua } from "./analyze.js"; import { at, jiTo, luTo, scale, feel, SIDE } from "./whole.js";
 const own = (a, i) => { const s = a.palaces[i].majorStars; return s.length ? s : a.palaces[m12(i + 6)].majorStars; };
 const all = (a, i) => [...a.palaces[i].majorStars, ...a.palaces[i].minorStars, ...(a.palaces[i].adjectiveStars || [])].map(s => s.name);
 const any = (l, t) => l.some(n => t.split(" ").includes(n)), side = (a, i) => `「${SIDE[pn(a.palaces[i])]}」`;
@@ -41,7 +41,7 @@ export function stance(a, hz, k) {
 // 「什麼情形才輪到動」只准一個，看這件事卡在哪一面
 const COND = { 命宮: "過了一個月，想動的理由還是同一個", 兄弟宮: "和同伴把誰做什麼、怎麼分講清楚，寫下來", 夫妻宮: "最親的那個人知道，也點頭", 子女宮: "手上那件東西先收完", 財帛宮: "手邊先存到半年不進帳也過得去的錢", 疾厄宮: "連著一個月睡得好、吃得下", 遷移宮: "新的地方先去看過，條件談定", 僕役宮: "找到一兩個真的肯一起出力的人", 官祿宮: "下一個位置已經談定、白紙黑字", 田宅宮: "家裡的開銷和住處先安排好", 福德宮: "不是在氣頭上，心平了還是想動", 父母宮: "問過一位信得過的長輩或上司" };
 // 開店、投資問的是本錢，條件就要講本錢
-const SHOP = /開店|開一家|開一間|小店|創業|加盟|合夥/, PUT = /投資|入股|買房|買股/;
+const SHOP = /開店|開一家|開一間|開咖啡|工作室|自己出來|小店|創業|加盟|合夥/, PUT = /投資|入股|買房|買股/;
 // 別人要給他位置：問的是接不接，不是走不走
 export const OFFER = /升我|升職|升官|該不該接|接不接|接手|當主管|組長/;
 export const cond = (side, q = "") => OFFER.test(q) ? "管幾個人、做哪些事、出了錯算誰的，都先問清楚、寫下來" : SHOP.test(q) ? "先拿一筆賠光也不傷過日子的錢，小小試賣三個月，真的有客人回頭" : PUT.test(q) ? "先把賠光也不傷過日子的數目算出來，只動那一份" : COND[Object.keys(SIDE).find(k => `「${SIDE[k]}」` === side)] || COND.命宮;
@@ -49,8 +49,8 @@ export const LEND = /借/, LEND_HOW = "算借，不算送，也不算投資；�
 // 寫完要逐條對的結論（文章裡要說到，而且不可以說相反）
 export function musts(a, o, age, rows) {
   if (age <= 22) return [];
-  const r = o.topic === undefined || o.blind ? null : rootTo(a, o.topic), more = r ? o.kind !== "palace" || r.near ? r.musts : r.musts.slice(-1) : [];
-  if (r && (o.kind === "palace" ? o.palace === "官祿宮" : o.kind === "ask" && WORK.test(o.question || ""))) more.push(`適合他的做法：${craft(a).fit}`);
+  const r = o.topic === undefined || o.blind ? null : rootTo(a, o.topic), more = r ? [...judge(a, { ...o, age }, o.topic).map(x => x[1]), ...(/palace|ask/.test(o.kind) ? r.musts : [])] : [];
+  if (r && (o.kind === "palace" ? o.palace === "官祿宮" : o.kind === "ask" && WORK.test(o.question || ""))) more.unshift(`適合他的做法：${craft(a).fit}，像${craft(a).like}這一類`);
   if (o.kind === "palace") return [...facts(a, o.palace), ...more];
-  return [...rows.flatMap(r => { const m = r[1].match(/盤上定的(?:結論|條件|借法)?：([^。]+)/); return m && ["結論", "做法", "該怎麼走"].includes(r[0]) ? m[1].split("；") : []; }), ...more];
+  return [...rows.flatMap(r => { const m = r[1].match(/盤上定的(?:結論|條件|借法)?：([^。]+)/); return m && ["結論", "做法", "該怎麼走"].includes(r[0]) ? m[1].split("；") : []; }), ...(rows.some(x => x[0] === "結論" && x[1].includes("先不要")) ? more.filter(x => !/^時候不必挑/.test(x)) : more)];
 }

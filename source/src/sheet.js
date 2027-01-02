@@ -1,7 +1,7 @@
 // 草稿的格子由這張盤長出來：方向（誰拖累誰）、層次（一生、這十年、今年）、順多難多，程式先寫死，AI 只填「會看到什麼事」。
 // 第 9 輪讓 AI 自己寫牽動，方向會倒、別宮的話會跑進來，所以不再讓它決定方向。
 import { m12, pn, has } from "./brief.js"; import { YESNO } from "./focus.js"; import { natalHua } from "./analyze.js";
-import { craft, WORK } from "./craft.js"; import { rootTo } from "./root.js"; import { facts, stance, cond, OFFER, LEND, LEND_HOW } from "./facts.js"; import { jiTo, luTo, at, scale, real, feel, SIDE } from "./whole.js";
+import { craft, WORK } from "./craft.js"; import { judge, groupOf } from "./judge.js"; import { rootTo } from "./root.js"; import { facts, stance, cond, OFFER, LEND, LEND_HOW } from "./facts.js"; import { jiTo, luTo, at, scale, real, feel, SIDE } from "./whole.js";
 const s = (a, i) => `「${SIDE[pn(a.palaces[i])]}」`, SELF = "他這樣的人";
 const from = (a, i, f) => a.palaces.map((p, j) => j).filter(j => j !== i && f(a, j) === i);
 // 一宮在哪幾個大限會動：正在走的一定要說，再來是還沒到的
@@ -34,15 +34,15 @@ export function rows(a, o, hits, blind) { // → [[格名, 要填什麼]]
   const out = [];
   if (o.kind === "palace") {
     const i = at(a, o.palace), v = scale(a, i).v, q = real(o.palace, o.age).split("？").filter(Boolean), ans = o.age > 22 ? facts(a, o.palace) : [];
-    out.push(["判斷", LEAD[v]], enter(a, i), ...["事一", "事二", "事三"].map((k, n) => [k, `${q[n]}？${ans[n] ? `盤上定的答案：${ans[n]}。` : ""}說他會碰到什麼情形、怎麼做、結果怎樣`]), ...pull(a, i));
+    out.push(["判斷", LEAD[v]], enter(a, i), ...["事一", "事二", "事三"].map((k, n) => [k, `${q[n]}？${ans[n] ? `盤上定的答案：${ans[n]}。` : ""}說他會碰到什麼情形、怎麼做、結果怎樣`]), ...(groupOf(o) === "palace" || o.age <= 22 ? pull(a, i) : []));
     const t = stirs(a, i, o), y = o.hz && o.hz.yearly.mutagen; if (y && has(a, y[0]) === i) t.push("今年好處進到這裡"); if (y && has(a, y[3]) === i) t.push("今年心事壓在這裡"); if (t.length) out.push(["時候", `${t.join("；")}。寫成他那時候會遇到的事`]);
     out.push(["留意", v === "順多" ? "這份福氣怎麼樣會漏掉，怎麼守住" : "最該留意的一件實事，怎麼做就不吃虧"]);
   } else if (o.kind === "ask") {
     const h = hits.length ? hits.map(n => at(a, n)) : [at(a, "命宮"), a.palaces.findIndex(p => p.isBodyPalace)], hz = o.hz, now = k => [has(a, hz[k].mutagen[0]), has(a, hz[k].mutagen[3])];
-    const key = keyOf(a, [...new Set(h)].slice(0, 3), hz), year = stance(a, hz, "yearly"), cash = /借|投資|合夥|買|擔保|保人|入股|創業/.test(o.question), yes = YESNO.test(o.question), lend = LEND.test(o.question); if (year.w === "守" && key.lean === "可以去做") key.lean = "可以，但是今年宜守，只先小小試一步，不全押上去"; if (key.lean === "可以去做" && !lend && (cash || /開店|開一家|開一間|小店|加盟/.test(o.question))) key.lean = "可以，但是有條件"; /* 動到本錢的事，再順也要先試 */ const lean = /^可以，但是有條件/.test(key.lean) ? "可以動，但是要先等到一個條件" : /^不急/.test(key.lean) ? OFFER.test(o.question) ? "先別急著答應，等到一個條件再點頭" : "現在先不動，等到一個條件再說" : key.lean;
+    const key = keyOf(a, [...new Set(h)].slice(0, 3), hz), year = stance(a, hz, "yearly"), cash = /借|投資|合夥|買|擔保|保人|入股|創業/.test(o.question), yes = YESNO.test(o.question), lend = LEND.test(o.question); if (year.w === "守" && key.lean === "可以去做") key.lean = "可以，但是今年宜守，只先小小試一步，不全押上去"; if (key.lean === "可以去做" && !lend && (cash || /開店|開一家|開一間|開咖啡|工作室|自己出來|小店|加盟/.test(o.question))) key.lean = "可以，但是有條件"; /* 動到本錢的事，再順也要先試 */ const lean = /^可以，但是有條件/.test(key.lean) ? "可以動，但是要先等到一個條件" : /^不急/.test(key.lean) ? OFFER.test(o.question) ? "先別急著答應，等到一個條件再點頭" : "現在先不動，等到一個條件再說" : key.lean;
     out.push(["關鍵", `${key.facts.length ? key.facts.join("；") + "。" : ""}這就是他這一問在盤上的關鍵，用白話說這件事為什麼對他特別要緊`], enter(a, h[0]));
     [...new Set(h)].slice(0, 3).forEach((i, n) => { const [dl, dj] = now("decadal"), [yl, yj] = now("yearly"), w = [dl === i && "這十年好處在這裡", dj === i && "這十年心事壓在這裡", yl === i && "今年好處在這裡", yj === i && "今年心事壓在這裡"].filter(Boolean); out.push([["先看", "再看", "還要看"][n], `${s(a, i)}：他一生在這裡${scale(a, i).v}${w.length ? "，" + w.join("，") : ""}${o.age > 22 ? `。這一面盤上定的實事：${facts(a, pn(a.palaces[i])).join("；")}` : ""}。所以在他問的這件事上會怎樣`]); });
-    out.push(["時機", `這十年好處在${s(a, now("decadal")[0])}、心事在${s(a, now("decadal")[1])}；今年好處在${s(a, now("yearly")[0])}、心事在${s(a, now("yearly")[1])}。放到他問的這件事上，現在是什麼時候`], ["結論", yes ? `盤上定的結論：${lend && !/^先不要/.test(key.lean) ? "可以借" : lend ? "這次先不借" : lean}。第一句就這樣回答他，整篇不可以有第二個答案。他今年整體是：${year.t}（你心裡有數就好，不用說出來，只要不相反）` : "照上面看到的，直接回答他，一句話說死"], ...pull(a, h[0], true), ["做法", !yes ? "照結論去做的第一步，方向和結論一樣，不可以又繞回去" : lend && !/^先不要/.test(key.lean) ? `盤上定的借法：${LEND_HOW}。就照這個說，不可以另外再加別的條件` : key.lean === "可以去做" ? "照結論去做的第一步" : lend ? "盤上定的借法：這次不拿錢出來，改用不花錢的方式幫，像陪對方把帳一筆一筆算清楚。就照這個說" : `盤上定的條件：等到「${cond(key.worst, o.question)}」，才輪到他動。就這一個條件，不可以另外再加別的${cash ? "；錢只動用收不回來也不傷自己過日子的那一份，不追加" : ""}`], ["留意", "這件事裡最容易吃虧的一點"]);
+    out.push(["時機", `這十年好處在${s(a, now("decadal")[0])}、心事在${s(a, now("decadal")[1])}；今年好處在${s(a, now("yearly")[0])}、心事在${s(a, now("yearly")[1])}。放到他問的這件事上，現在是什麼時候`], ["結論", yes ? `盤上定的結論：${lend && !/^先不要/.test(key.lean) ? "可以借" : lend ? "這次先不借" : lean}。第一句就這樣回答他，整篇不可以有第二個答案。他今年整體是：${year.t}（你心裡有數就好，不用說出來，只要不相反）` : "照上面看到的，直接回答他，一句話說死"], ...(groupOf(o) === "askwork" && o.age > 22 ? [] : pull(a, h[0], true)), ["做法", !yes ? "照結論去做的第一步，方向和結論一樣，不可以又繞回去" : lend && !/^先不要/.test(key.lean) ? `盤上定的借法：${LEND_HOW}。就照這個說，不可以另外再加別的條件` : key.lean === "可以去做" ? "照結論去做的第一步" : lend ? "盤上定的借法：這次不拿錢出來，改用不花錢的方式幫，像陪對方把帳一筆一筆算清楚。就照這個說" : `盤上定的條件：等到「${cond(key.worst, o.question)}」，才輪到他動。就這一個條件，不可以另外再加別的${cash ? "；錢只動用收不回來也不傷自己過日子的那一份，不追加" : ""}`], ["留意", "這件事裡最容易吃虧的一點"]);
   } else {
     const ks = o.kind === "age" ? ["decadal", "yearly"] : ["decadal", "yearly", "monthly", "daily"].slice(0, ["decadal", "yearly", "monthly", "daily"].indexOf(o.kind) + 1), W = { decadal: "這十年", yearly: "今年", monthly: "這個月", daily: "這一天" }, nat = natalHua(a), nl = nat.find(h => h.hua === "祿").idx, nj = nat.find(h => h.hua === "忌").idx, seen = [[nl, "一生", 1], [nj, "一生", 0]];
     out.push(["一生", `生來的好處在${s(a, nl)}，生來的心事在${s(a, nj)}。一句話說他本來的底子`], enter(a, o.kind === "age" ? o.hz.age.index : o.hz[o.kind].palaceNames.indexOf("命宮")));
@@ -56,7 +56,11 @@ export function rows(a, o, hits, blind) { // → [[格名, 要填什麼]]
     out.push(...pull(a, me, true).filter(x => x[0] === "去"), ["該怎麼走", `盤上定的：${stance(a, o.hz, o.kind === "age" ? "yearly" : o.kind).t}。照這個說，不可以改`], ["放心", "這段時候可以安心去做的一件平常事，和上面定的進退同一個方向"], ["留意", "這段時候最該守住的一件事，怎麼做就不吃虧"]);
   }
   // 一生的結走到這一題、拿哪一樣本事來解：問事和時段一定說；單看一宮，要真的連得到才說
-  if (o.age > 22) { const i = topicOf(a, o, hits), r = rootTo(a, i), n = out.findIndex(x => x[0] === "這樣的人") + 1; if (o.kind !== "palace" || r.near) out.splice(n, 0, ["心結", r.knot + (/palace|ask/.test(o.kind) ? "" : `。這是一生都在的，不是這段時候才來；${W0[o.kind]}才來的心事在${s(a, i)}，兩件分開說，再說它們怎麼碰在一起`)]); out.splice(out.findIndex(x => x[0] === "留意"), 0, ["拿手", `${r.use}。舉一件看得見的事，說他怎麼用上這一樣`]); if (o.kind === "palace" && o.palace === "官祿宮" || o.kind === "ask" && WORK.test(o.question)) out.splice(out.findIndex(x => x[0] === "拿手"), 0, ["適合", `盤上定的路子：${craft(a).t}。放到他問的這件事上，說他該做成什麼樣子`]); }
+  // 結真的壓在這一題才說；這一題自己的判斷（出路、往後、提防、哪一年）一定說
+  if (o.age > 22) { const i = topicOf(a, o, hits), r = rootTo(a, i), g = groupOf(o), put = (k, v) => out.splice(out.findIndex(x => x[0] === "留意"), 0, [k, v]), n = out.findIndex(x => x[0] === "這樣的人") + 1;
+    if (r.strong || g === "time" && r.near) out.splice(n, 0, ["心結", r.knot + (g === "time" ? `。這是一生都在的，不是這段時候才來；${W0[o.kind]}才來的心事在${s(a, i)}，兩件分開說，再說它們怎麼碰在一起` : "")]);
+    if (o.kind === "palace" && o.palace === "官祿宮" || o.kind === "ask" && WORK.test(o.question)) put("適合", `盤上定的路子：${craft(a).t}。${o.kind === "ask" ? "放到他問的這件事上，說他該做成什麼樣子" : "舉一件看得見的事，說他這樣做的時候多順手"}`);
+    for (const [k, t] of judge(a, { ...o, blind }, i)) { if (/^時候不必挑/.test(t) && out.some(x => x[0] === "結論" && x[1].includes("先不要"))) continue; const w = out.findIndex(x => x[0] === "時候"); if (k === "往後" && w >= 0) out.splice(w, 1); put(k, `盤上定的：${t}。說他會遇到什麼、怎麼做`); } }
   return out;
 }
 const W0 = { decadal: "這十年", age: "今年", yearly: "今年", monthly: "這個月", daily: "這一天" };
