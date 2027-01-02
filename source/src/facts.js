@@ -44,7 +44,7 @@ const COND = { 命宮: "過了一個月，想動的理由還是同一個", 兄�
 const SHOP = /開店|開一家|開一間|開咖啡|工作室|自己出來|小店|創業|加盟|合夥/, PUT = /投資|入股|買房|買股/;
 // 別人要給他位置：問的是接不接，不是走不走
 export const OFFER = /升我|升職|升官|該不該接|接不接|接手|當主管|組長/;
-export const cond = (side, q = "") => OFFER.test(q) ? "管幾個人、做哪些事、出了錯算誰的，都先問清楚、寫下來" : SHOP.test(q) ? "先拿一筆賠光也不傷過日子的錢，小小試賣三個月，真的有客人回頭" : PUT.test(q) ? "先把賠光也不傷過日子的數目算出來，只動那一份" : COND[Object.keys(SIDE).find(k => `「${SIDE[k]}」` === side)] || COND.命宮;
+export const cond = (side, q = "") => OFFER.test(q) ? "管幾個人、做哪些事、出了錯算誰的，都先問清楚、寫下來" : /合夥|合股|合開/.test(q) ? "先和對方把出多少、做什麼、不做了怎麼退寫下來，再一起拿一筆賠光也不傷過日子的錢，小小試賣三個月，真的有客人回頭" : SHOP.test(q) ? "先拿一筆賠光也不傷過日子的錢，小小試賣三個月，真的有客人回頭" : PUT.test(q) ? "先把賠光也不傷過日子的數目算出來，只動那一份" : COND[Object.keys(SIDE).find(k => `「${SIDE[k]}」` === side)] || COND.命宮;
 export const LEND = /借/, LEND_HOW = "算借，不算送，也不算投資；數目只到「收不回來，自己照樣過日子」為止；哪一天還寫清楚；這一次借完就不再追加";
 // 寫完要逐條對的結論（文章裡要說到，而且不可以說相反）
 export function musts(a, o, age, rows) {

@@ -156,6 +156,7 @@ export async function against(say, text, view, said) {
   if (t.nature && /天生|生來|你這個人|本性|骨子裡/.test(text) && await ask(PICK.nature(...t.nature)) === 2) out.push(`把到了這裡才有的樣子說成他的本性了。他的本性是「${t.nature[0]}」；「${t.nature[1]}」是他碰到這件事才變的樣子，不要說成「天生」「生來」`);
   if (t.glad) { const { when, right, other } = t.glad, l = [right, ...other].sort(), n = await ask(`這篇話說，${when}才來的好處，主要落在哪一面？\n${[...l, "沒有說"].map((x, k) => `${k + 1}. ${x}`).join("\n")}`); if (l[n - 1] !== right) out.push(l[n - 1] ? `層次混了：${when}才來的好處在「${right}」，不在「${l[n - 1]}」` : `漏了：${when}才來的好處在「${right}」，要說到`); }
   if (/你(?:以前|從前|過去|先前|上次)(?:常|總|也|就)?(?:說|講|提)/.test(text)) out.push("他以前說過什麼，你不知道，不可以編；那一句拿掉");
+  if (/[一二兩三四五六七八九十幾百千\d]+萬/.test(text.replace(/[千百]萬(?:不|別)|萬一/g, "")) && !/萬/.test(view.q || "")) out.push("數目是你自己編的，不要說幾萬，只說「賠光也不傷過日子的那一份」");
   if (!view.q && /這一次，你之所以|這件事卡住|卡住的這個細節|這件事目前/.test(text)) out.push("沒有人問某一件事，不可以憑空說有一件事卡住；說他一向怎麼樣、往後怎麼走");
   if (/過去勸|先前勸|以前勸|草稿|本子/.test(text)) out.push("把自己的筆記說出口了，只說他的事");
   if (t.fresh) { const { when, right, other } = t.fresh, l = [right, ...other].sort(), n = await ask(`這篇話說，${when}才來的心事，主要落在哪一面？\n${[...l, "沒有說"].map((x, k) => `${k + 1}. ${x}`).join("\n")}`); if (l[n - 1] && l[n - 1] !== right) out.push(`層次混了：${when}才來的心事在「${right}」，不在「${l[n - 1]}」（那是別的時候就有的）`); }
@@ -246,6 +247,7 @@ export async function writeScene(say, { heart, said = [] }, open, view, log, mod
   if (model.demo) for (const s of sentences(text).filter(stolen)) { log("拿掉", "搬示範\n  " + s); text = drop(text, s); }
   for (const b of [...wrong(text, given), ...alien(text)]) text = await mend(say, text, b, given, log);
   for (const b of [...wrong(text, given), ...alien(text)]) { log("拿掉", b.why + "\n  " + b.s); text = drop(text, b.s); }
+  { const ps = text.split(/\n+/).filter(x => x.trim()); if (ps.length > 2 && ps[ps.length - 1].length < 30) text = ps.slice(0, -1).join("\n\n"); } // 最後一段被拿掉大半，只剩一句斷頭話，就停在前一段
   text = once(text); if (((view.tests || {}).look || [])[0] === "夫妻宮" && view.kind === "palace") text = mate(text);
   const g = await say([u(`${text}\n\n${GIST}`)], { max: 200, temp: .2 }), gist = ["得", "付", "勸"].map(k => row(g, k)).filter(Boolean); log("判斷", gist.join("；"));
   return { text, gist, rewrites: tries, no: best.no, left: wrong(text, given).length, words: (text.match(/[\u4e00-\u9fff]/g) || []).length };

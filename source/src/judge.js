@@ -28,7 +28,7 @@ export function years(a, i, o) {
   const l = [0, 1, 2, 3].map(n => { const y = o.birthYear + o.age - 1 + n, hz = o.hzFor(y, null), g = m12(has(a, hz.yearly.mutagen[0]) - i), b = m12(has(a, hz.yearly.mutagen[3]) - i); return { n, age: o.age + n, v: stance(a, hz, "yearly").v + ({ 0: 2, 4: 1, 6: 1, 8: 1 }[g] || 0) - ({ 0: 2, 4: 1, 6: 2, 8: 1 }[b] || 0) }; }), w = n => ["今年", "明年", "後年", "大後年"][n];
   const s = [...l].sort((x, y) => y.v - x.v || x.n - y.n), best = s[0], bad = s[s.length - 1];
   if (best.v - bad.v >= 1.5 && bad.n === 0) return { best, bad, t: `今年（${o.age}歲）先做準備，不急著動；${w(best.n)}（${best.age}歲）動最順手` };
-  return { best, bad, t: best.v - bad.v < 1.5 ? "這三四年差不多，不必挑年份，條件到了就可以動" : best.n === 0 ? `時候不必挑：條件一到，今年就可以動；最不合適的是${w(bad.n)}（${bad.age}歲），不要拖到那時候` : `往後這幾年，${w(best.n)}（${best.age}歲）動最順手，${w(bad.n)}（${bad.age}歲）最不合適` };
+  return { best, bad, t: best.v - bad.v < 1.5 ? "這三四年差不多，不必挑年份，條件到了就可以動" : best.n === 0 ? `時候不必挑：條件沒到就不動，條件一到，今年就可以；最不合適的是${w(bad.n)}（${bad.age}歲），不要拖到那時候` : `往後這幾年，${w(best.n)}（${best.age}歲）動最順手，${w(bad.n)}（${bad.age}歲）最不合適` };
 }
 // 感情：兩個人過日子的樣子。錢：怎麼進來、怎麼鎖住
 export const living = (a, i) => ({ 常動: "兩個人各有各的事要忙，不必天天黏在一起，留一點距離反而久", 安定: "要的是每天看得到人、一起吃飯的日子，分開太久就淡了", 中間: "剛開始聚少離多，後來才慢慢定下來" })[traits(a, i).move];
