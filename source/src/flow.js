@@ -1,6 +1,6 @@
 // 老師傅的次第：看懂整個人 → 帶著他走進十二宮 → 走過一生 → 才回答窗口 → 遮掉名字認人 → 認不出來就整篇重寫。
 // say(messages, {max, temp}) 由外面給（考試程式或電腦版），這裡不管用哪個引擎。
-import { SIDE } from "./whole.js"; import { wrong, fixAge, drop, PAL, ageOf, sentences } from "./check.js"; import { DECOY, WHOSE, GIST, PICK, TELL, CLASH } from "./mind.js"; import { MASTER, seeText, SPEAK, HEAVY, RASH, only, stray, CLICHE, SPEAK_SHORT } from "./scene.js"; import { demoFor, demoText } from "./demo.js"; import { FOREIGN } from "./model.js";
+import { SIDE } from "./whole.js"; import { wrong, fixAge, drop, PAL, ageOf, sentences } from "./check.js"; import { DECOY, WHOSE, GIST, PICK, TELL, CLASH } from "./mind.js"; import { MASTER, seeText, SPEAK, HEAVY, RASH, only, stray, CLICHE, SPEAK_SHORT } from "./scene.js"; import { demoFor, demoText, PROPS } from "./demo.js"; import { FOREIGN } from "./model.js";
 
 const STAR = /紫微|天機|太陽|武曲|天同|廉貞|天府|太陰|貪狼|巨門|天相|天梁|七殺|破軍|文昌|文曲|左輔|右弼|祿存|擎羊|陀羅|火星|鈴星|地空|地劫|天魁|天鉞|天馬|化[祿權科忌]/;
 const row = (t, head) => t.split("\n").map(l => l.replace(/^[\s*・\-#]+/, "").replace(/\*\*/g, "").trim()).filter(l => l.startsWith(head)).map(l => head + "：" + l.slice(head.length).replace(/^\s*(（[^）]*）|【[^】]*】)*\s*[：:]?\s*/, ""))[0];
@@ -200,7 +200,9 @@ const alien = t => sentences(t).filter(s => FOREIGN.test(s)).map(s => ({ s, why:
 // 帶去開口的只有「他是怎樣的人」。心得最後那段「怎樣就會變好」和命格那一句不帶：帶了，問什麼都會勸同一句
 export const person = heart => { const ps = heart.split("【他走進十二宮】")[0].replace("【這個人】", "").trim().split(/\n\n+/), i = ps.findIndex(p => /^根[：:]/.test(p)); if (i > 3) ps.splice(i - 1, 1); return ps.join("\n\n").replace(/\n命格[：:][^\n]*/, ""); };
 // 和先前幾篇一樣的說法（連著七個字），同一個人不可以篇篇同一套話
-export const shared = (t, old) => { const out = [], o = old.replace(/[^\u4e00-\u9fff]+/g, "|"); for (const c of t.split(/[^\u4e00-\u9fff]+/)) for (let i = 0; i + 7 <= c.length; i++) if (o.includes(c.slice(i, i + 7))) { let n = 7; while (i + n < c.length && o.includes(c.slice(i, i + n + 1))) n++; out.push(c.slice(i, i + n)); i += n - 1; } return [...new Set(out)]; };
+export const shared = (t, old, N = 7) => { const out = [], o = old.replace(/[^\u4e00-\u9fff]+/g, "|"); for (const c of t.split(/[^\u4e00-\u9fff]+/)) for (let i = 0; i + N <= c.length; i++) if (o.includes(c.slice(i, i + N))) { let n = N; while (i + n < c.length && o.includes(c.slice(i, i + n + 1))) n++; out.push(c.slice(i, i + n)); i += n - 1; } return [...new Set(out)]; };
+// 搬示範：長句照抄、零碎的抄了好幾處，或把示範裡的小道具（水果、冰箱）拿來演
+export const borrowed = text => { const long = shared(text, demoText), bits = shared(text, demoText, 5), prop = text.match(PROPS) || []; return [...new Set([...long, ...(bits.length > 2 ? bits : []), ...prop])]; };
 // 開口前帶著的：他是怎樣的人（心得第一段）和本性；別的事等寫到那一篇再說
 const allowed = view => [...new Set([...(view.rows.filter(r => r[0] !== "一生").map(r => r[1]).join("") + view.topic).matchAll(/「([^」]+)」/g)].map(x => x[1]))];
 export const mine = (heart, view) => { const ps = person(heart).split(/\n\n+/), nature = (ps[0].match(/他的本性：[^；。]+(?:；[^；。]{1,8}(?=[；。]))*/) || [""])[0]; return [nature, only(ps.slice(1, 2).join("\n"), allowed(view))].filter(Boolean).join("\n\n"); };
@@ -209,7 +211,7 @@ const own = (known, view) => view.kind === "palace" ? known.split("\n").slice(0,
 export const mate = t => t.replace(/[他她](?!們)/g, "對方").replace(/對方(?:對方)+/g, "對方");
 // 先看見、再開口（看 scene.js）：同一段對話裡，先寫他的時刻，再抬頭說給他聽
 export async function writeScene(say, { heart, said = [] }, open, view, log, model) {
-  const past = said.flatMap(x => x.gist), given = open.chart + "\n\n" + view.focus, me = mine(heart, view), easy = (view.tests || {}).side === "順多", u = c => ({ role: "user", content: c }), a = c => ({ role: "assistant", content: c });
+  const past = view.kind === "palace" ? [] : said.flatMap(x => x.gist), given = open.chart + "\n\n" + view.focus, me = mine(heart, view), easy = (view.tests || {}).side === "順多", u = c => ({ role: "user", content: c }), a = c => ({ role: "assistant", content: c });
   const known = own(linked(heart, view.focus).replace(/^.*：\n/, "").trim(), view), m = [{ role: "system", content: MASTER + (model.demo ? "\n\n" + demoFor(view.group) : "") }, u(`【你看懂的這個人】\n${me}\n\n${view.q ? `他開口問你：「${view.q}」\n\n` : ""}${seeText(view.rows, known)}`)];
   const core = open.core.lines.join("\n"), sweet = (core.match(/甜頭在「([^」]+)」/) || [])[1] || "", knot = (core.match(/放不下的在「([^」]+)」/) || [])[1] || "", hard = (view.tests || {}).side === "難多", about = x => view.rows.some(r => /^(判斷|關鍵|心結|拿手|重點|先看|這十年|今年|這個月|這一天|心境)$/.test(r[0]) && r[1].includes(`「${x}」`)) || view.topic.includes(x) || (view.q || "").includes(x);
   const body = view.rows.some(r => r[0] !== "一生" && /「身體」/.test(r[1])) || /身體|累|健康|病/.test(view.q || ""), plainly = (view.tests || {}).side === "平淡";
@@ -230,7 +232,7 @@ export async function writeScene(say, { heart, said = [] }, open, view, log, mod
     if (!body && (text.match(/身體/g) || []).length > 1) no.push("盤上這件事不牽動身體，把身體累那一段拿掉，換成它真的會拖累的那一面");
     if (RASH.test(text)) no.push(`「${RASH.find(text)}」是在叫他冒進，進退要照盤上定的說`);
     if (worn > 3) no.push(`「${knot}」說了${worn}次，蓋過了他問的事。整篇只在一個地方說，其餘換成這件事自己的情形`);
-    const copy = model.demo ? shared(text, demoText) : []; if (copy.length) no.push(`「${copy.slice(0, 5).join("」「")}」是搬示範裡的話，那是別人的事，換成他自己的`);
+    const copy = model.demo ? borrowed(text) : []; if (copy.length) no.push(`「${copy.slice(0, 5).join("」「")}」是搬示範裡的話，那是別人的事，換成他自己的`);
     const used = shared(text, said.map(x => x.text || "").join("\n")); if (used.length > 2) no.push(`「${used.slice(0, 5).join("」「")}」在別篇說過了，這一篇換別的道理和勸告`);
     const score = no.length + bad.length / 2; log("對照", `${no.length ? `不合 ${no.length} 條：${no.join("；")}` : "和盤、和前面說的都合"}${bad.length ? `（事實錯 ${bad.length} 句：${bad.map(b => b.why).join("；")}）` : ""}`);
     if (!best || score < best.score) best = { text, score, no };

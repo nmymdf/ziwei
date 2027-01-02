@@ -94,3 +94,5 @@ export const WALKWAY = {
   time: "走法：先說這段時候什麼換了，再把一向的、這十年的、今年的各放各的位子，最後說進還是守。",
 };
 export const demoText = Object.values(DEMO).map(d => d.say).join("\n");
+// 示範裡的小道具：只屬於那幾個人的場面，出現在別人的文章裡就是搬的
+export const PROPS = /水果|冰箱|抹布|鍋子|把碗洗|洗碗洗得|提款卡|另一本簿子|遞辭呈|名片上|先給我看一半|這個人我服|少算你一百/g;
